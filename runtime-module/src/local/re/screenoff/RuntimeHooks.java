@@ -38,7 +38,7 @@ public final class RuntimeHooks implements IXposedHookLoadPackage {
                 });
                 try {
                     long version=context.getPackageManager().getPackageInfo(p.packageName,0).getLongVersionCode();
-                    if(version!=193&&version!=195){android.util.Log.e("REScreenOff","UNSUPPORTED_VERSION "+version);return;}
+                    if(version!=193&&version!=195&&version!=196){android.util.Log.e("REScreenOff","UNSUPPORTED_VERSION "+version);return;}
                     HookTargets.version=version;setup();ready=true;
                 } catch(Throwable error){
                     for(XC_MethodHook.Unhook hook:installed)hook.unhook();installed.clear();

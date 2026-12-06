@@ -10,6 +10,13 @@ account access during the investigation; that approach is not the installation p
 No Royal Enfield APKs, firmware, decompiled application sources, personal logs or
 private signing keys are included in this repository.
 
+## Royal Enfield update compatibility
+
+Companion `0.7.2-re196` adds explicit support for official RE version code 196
+(`10.1.27(06)`), alongside 193/195. Hook loading and isolated tests passed on the
+connected phone; live navigation is pending the official app’s requested sign-in.
+See [validation status](docs/RE-196-VALIDATION.md). Unknown versions stay disabled.
+
 ## App appearance (0.7)
 
 The Android companion now supports user-picked wallpaper, built-in backgrounds,

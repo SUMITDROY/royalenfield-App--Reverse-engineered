@@ -214,3 +214,10 @@ registered while idle. Buffers and RE event dispatch are untouched. Video sends
 explicitly include the destination address/port. Build passed and the updated
 module was installed/reloaded. No new wallpaper session was started by the agent;
 physical exit behavior and restart cause remain unverified.
+
+Live wallpaper exit capture after the repeated failure contained 189 incoming
+control packets and no 09/00 button events during the requested joystick test.
+Thus an Android callback hook alone is not established as a solution. The stream
+was stopped. A draft alternate receiver hook was not installed and was discarded.
+Projection-mode control negotiation/other transport paths require investigation;
+the joystick exit feature must be treated as non-working on this tested session.

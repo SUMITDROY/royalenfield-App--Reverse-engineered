@@ -153,3 +153,16 @@ or mismatched custom frame restores native presentation after that grace.
 Native alerts remain outside navigation and when the custom overlay is off or
 failed. JVM presentation-policy tests and RE-196 hook-contract checks passed.
 Installed on the phone; physical retest remains pending.
+
+### 0.7.11 post-call notification text
+
+The rider confirmed the duplicate native call popup fix works. A subsequent
+locked-phone report identified raw `com.apple…` text after call completion.
+The non-call ANCS renderer previously prepended the bundle identifier even when
+iOS provided no title. Notifications with empty or identifier-only titles are
+now ignored, recognized apps have human-readable labels and other apps use
+“iPhone”. Removing an ANCS notification clears its matching displayed alert.
+JVM notification-format tests passed. Installed without restarting active RE
+navigation; the locked-phone post-call sequence still needs physical retesting.
+Joystick call/music routing during full navigation remains a separate unresolved
+item; this update does not claim to fix it.

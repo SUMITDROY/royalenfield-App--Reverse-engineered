@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.re.screenoff.module" android:versionCode="20" android:versionName="0.7.10-call-surface">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.re.screenoff.module" android:versionCode="21" android:versionName="0.7.11-notification-text">
   <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="35"/>
   <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
   <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE"/>

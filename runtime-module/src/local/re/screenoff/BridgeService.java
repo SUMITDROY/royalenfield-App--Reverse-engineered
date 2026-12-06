@@ -307,12 +307,14 @@ public final class BridgeService extends Service {
         }
         BridgeState.changed++;publishMedia();BridgeState.log("AMS_METADATA_UPDATE_ENTITY_"+entity+"_ATTRIBUTE_"+attr,null);
     }
+    private long alertUid=-1;
     private void source(byte[] b){
         lastNotification=SystemClock.elapsedRealtime();
         if(b.length!=8)throw new IllegalArgumentException("ANCS notification source must be 8 bytes");
         int event=b[0]&255,flags=b[1]&255,category=b[2]&255;long uid=AppleProtocol.uid(b,4);
         if(event==2){
             known.remove(uid);notices.removeIf(n->n.uid==uid);
+            if(alertUid==uid){alertUid=-1;BridgeState.alert="";BridgeState.alertUntil=0;BridgeState.changed++;}
             if(callUid==uid){callUid=-1;if(!BridgeState.hfpReady)BridgeState.clearCall();BridgeState.changed++;BridgeState.log("IPHONE_RINGING_ENDED_STATE_NOT_INFERRED",null);}
             return;
         }
@@ -359,8 +361,11 @@ public final class BridgeService extends Service {
             }
             else if(notice.category!=1){
                 String app=AppleProtocol.clean(parsed.values.get(0),80);
-                BridgeState.alert=(app.isEmpty()?"iPhone":app)+": "+title;
-                BridgeState.alertUntil=SystemClock.elapsedRealtime()+12000;BridgeState.log("IPHONE_NOTIFICATION_RECEIVED",null);
+                String display=NotificationText.display(notice.category,app,title);
+                if(!display.isEmpty()){
+                    BridgeState.alert=display;alertUid=parsed.uid;
+                    BridgeState.alertUntil=SystemClock.elapsedRealtime()+12000;BridgeState.log("IPHONE_NOTIFICATION_RECEIVED",null);
+                }else BridgeState.log("IPHONE_EMPTY_OR_IDENTIFIER_NOTIFICATION_IGNORED",null);
             }BridgeState.changed++;
         }nextNotice();
     }

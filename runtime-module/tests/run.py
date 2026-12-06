@@ -19,3 +19,6 @@ subprocess.run([str(java/'java'),'-cp',str(out),'local.re.screenoff.DashVideoPro
 
 subprocess.run([str(java/'javac'),'-d',str(out),str(root/'runtime-module/src/local/re/screenoff/CallPresentation.java'),str(root/'runtime-module/tests/CallPresentationTest.java')],check=True)
 subprocess.run([str(java/'java'),'-cp',str(out),'local.re.screenoff.CallPresentationTest'],check=True)
+
+subprocess.run([str(java/'javac'),'-d',str(out),str(root/'runtime-module/src/local/re/screenoff/AppleProtocol.java'),str(root/'runtime-module/src/local/re/screenoff/NotificationText.java'),str(root/'runtime-module/tests/NotificationTextTest.java')],check=True)
+subprocess.run([str(java/'java'),'-cp',str(out),'local.re.screenoff.NotificationTextTest'],check=True)

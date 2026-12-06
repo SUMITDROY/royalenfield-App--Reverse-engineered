@@ -18,6 +18,8 @@ final class IPhoneDashHooks {
     private static volatile Bitmap art,callerArt;private static long callerVersion=-1;private static volatile long lastPoll;
     private static long artVersion=-1,lastError,lastForward,lastMusicState;private static int sentMusicState=-1;private static String sentCall="",sentMedia="";
     private static WeakReference<Object> foreground=new WeakReference<>(null);
+    private static volatile long callFrameAt;private static volatile String callFrameToken="";
+    private static String pendingCallToken="";private static long pendingCallSince;
     private static boolean reportedOverlay;private static long lastOverlayReport;
     private static volatile boolean overlayDisabled;
     private static volatile int selectedAction=0;private static volatile String actionToken="";
@@ -106,10 +108,19 @@ final class IPhoneDashHooks {
             boolean dash=connected();Bundle link=new Bundle();link.putBoolean("connected",dash);
             if(worker!=null)worker.post(()->{try{context.getContentResolver().call(BridgeProvider.URI,"dashState",null,link);}catch(Exception ignored){}});
             if(!dash){sentCall="";sentMedia="";sentMusicState=-1;lastMusicState=0;return;}
-            String call=b.getString("call",""),phase=b.getString("callPhase","");String callKey=call+"/"+phase;
+            String call=b.getString("call",""),phase=b.getString("callPhase","");String token=b.getString("callToken","");
+            long now=SystemClock.elapsedRealtime();
+            if(call.isEmpty()){pendingCallToken="";pendingCallSince=0;}
+            else if(!token.equals(pendingCallToken)||pendingCallSince==0){pendingCallToken=token;pendingCallSince=now;}
+            boolean projected=!call.isEmpty()&&CallPresentation.projected(RuntimeHooks.navigationActive(),b.getBoolean("overlay"),b.getBoolean("running"),overlayDisabled,now,pendingCallSince,callFrameAt,token.equals(callFrameToken));
+            String callKey=projected?"PROJECTED":call+"/"+phase;
             if(!callKey.equals(sentCall)){
                 Object calls=XposedHelpers.callStaticMethod(XposedHelpers.findClass(HookTargets.calls(),loader),"m");
-                if(!call.isEmpty()){
+                if(projected){
+                    // The native firmware card sits above video and obscures our controls.
+                    // Keep the bridge call/action state intact; clear only its native display.
+                    XposedHelpers.callMethod(calls,"u","NO_CALL");event("IPHONE_NATIVE_CALL_HIDDEN_FOR_PROJECTED_CARD");
+                }else if(!call.isEmpty()){
                     String encoded=(String)XposedHelpers.callMethod(calls,"h",call,"");
                     XposedHelpers.callMethod(calls,"y",encoded,"0522");XposedHelpers.callMethod(calls,"u",phase.equals("active")||phase.equals("held")?"ACTIVE_CALL":phase.equals("outgoing")?"OUTGOING_CALL":"INCOMING_CALL");event("IPHONE_CALL_PACKET_SUBMITTED");
                 }else if(!sentCall.isEmpty()&&!sentCall.equals("/")){XposedHelpers.callMethod(calls,"u","NO_CALL");event("IPHONE_RINGING_CLEAR_PACKET_SUBMITTED");}
@@ -150,6 +161,7 @@ final class IPhoneDashHooks {
         selectedAction=CallActionGate.selection(selectedAction,current.getString("positiveLabel",""),current.getString("negativeLabel",""));
         current.putInt("selectedAction",selectedAction);
         Bitmap copy=OverlayRenderer.render(source,current,current.getBoolean("callerPhoto")?callerArt:art);
+        if(copy!=source&&!current.getString("call","").isEmpty()){callFrameToken=current.getString("callToken","");callFrameAt=SystemClock.elapsedRealtime();}
         if(copy!=source&&(!reportedOverlay||SystemClock.elapsedRealtime()-lastOverlayReport>10000)){reportedOverlay=true;lastOverlayReport=SystemClock.elapsedRealtime();event("IPHONE_OVERLAY_ENCODE_SUBMITTED");Diagnostics.event(context,"MUSIC_OVERLAY_FRAME_"+source.getWidth()+"X"+source.getHeight());}
         return copy;
     }

@@ -138,3 +138,18 @@ present in that frame; no reason for the missing photo was established. No call
 action was invoked during this inspection. HFP ringing and call clearing were
 observed in logs. This confirms transmitted content; the bike display was not
 photographed. Raw call/video/map data remains private and excluded from Git.
+
+### 0.7.10 duplicate call surface fix
+
+The rider's physical Dash photo revealed a native firmware Incoming Call panel
+covering the custom projected card. Passive video captures cannot show this
+firmware layer and therefore did not establish an unobstructed physical layout.
+
+The bridge now selects one call presentation. During active navigation with an
+enabled, healthy overlay it clears the native display status and retains the
+custom card. Bridge/HFP call state and action handling are unchanged. A short
+first-frame grace avoids flashing the native panel on initial ringing; a stale
+or mismatched custom frame restores native presentation after that grace.
+Native alerts remain outside navigation and when the custom overlay is off or
+failed. JVM presentation-policy tests and RE-196 hook-contract checks passed.
+Installed on the phone; physical retest remains pending.

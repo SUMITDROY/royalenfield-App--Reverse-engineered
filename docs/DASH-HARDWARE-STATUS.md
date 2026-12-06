@@ -80,3 +80,71 @@ decoded locally and contained the artwork/title/artist tile. The rider then
 requested bottom-right placement; the setting was changed through the app, and
 the rider confirmed **Visible on the right**. This verifies the tile on the
 physical Dash in that layout. Raw captures and map images remain private.
+
+## Deep payload and implementation audit — 6 December 2026
+
+Scope: 22 readable Ethernet PCAPs, the RE-196 receiver/parser and navigation
+handlers, our projection/encoder implementation, the cached controller trace,
+and the pinned reference's protocol documentation. We have phone-side traffic;
+we do not have the Dash firmware image, its UI state machine or internal crash log.
+Raw captures contain private data and remain excluded from the public repository.
+
+### Evidence that survives rechecking
+
+- Working navigation capture: 20 incoming 09/00 events, including 06, 07, 09,
+  0A, 14 and 18. The rider confirmed the map responded.
+- Startup capture: route-card TLVs, 06/0C=30, projection flags, incoming 0x0B
+  entry event, 06/80/0B acknowledgement and later a 0x12 event. This is an
+  actual route session, not a clean idle Home-page session.
+- Labelled native Home/Navigation/Home capture: no incoming 09 events and no
+  varying short 0C field identifying the native page. This does not prove that
+  no hidden signal exists in firmware; it means no detector can be derived
+  from the observed transitions.
+- Wallpaper startup can produce 0x0B, but the later user presses were not seen
+  by the actual UDP receiver/button parser. The added entry acknowledgement and
+  06/0C=30 experiment did not make switching work. Do not describe them as fixes.
+- The traced RE Bluetooth receiver recorded no event for the native page test.
+  This does not rule out every Bluetooth channel or vendor-specific path.
+- One earlier capture contains 09/06=55 notifications and corresponding 06/11
+  replies. Later captures containing 09/04=AA must not be described as positive
+  decoded-frame confirmations: official code replies only to 55. Visible-photo
+  confirmation remains independent evidence that frames can display.
+
+### Corrections to prior assumptions
+
+06/08 is sourced from the official `weatherIconId`, not a verified screen selector.
+06/0C=30 is used by official map zoom state, not a verified general menu-unlock
+command. 0x0B is observed during projection entry, not proof of a physical button
+press. An EDESTADDRREQ socket failure does not establish the cause of a Dash reboot.
+The official heartbeat's advertised TLV count can differ from the parsed count;
+that occurs in working captures and is not unique wallpaper corruption. A one-byte
+0F/04 segment is not an encrypted bike-telemetry payload. No private 0F encrypted
+instrument stream was established by this audit.
+
+### What can actually be pursued
+
+1. A custom projected page hosted inside a known controllable official navigation
+   or media session. This can use observed button codes to change between our
+   content and that session's normal view. It is an engineering candidate, not a
+   tested native Home wallpaper implementation. It must not fabricate route data
+   or replay a rider's old route as live guidance.
+2. To identify control negotiation, use a single authenticated stationary session
+   with an isolated, reversible variable: preserve the official session's live
+   setup, compare the media-control context, and render a photo without replacing
+   session ownership. Confirm both outgoing video and physical menu behavior.
+   Do not add more guessed hex flags to the idle streamer.
+3. Exact automatic native Home wallpaper needs a verified native-page signal and
+   supported renderer/background command, or firmware-level changes. Neither is
+   available in the current evidence. A projection event and timer cannot be
+   substituted for Home detection. No firmware write/flash should be inferred
+   from the user's app-level request.
+
+The pinned cotton1234/tripper TODO explicitly leaves forwarding outside media
+mode unresolved. Its wallpaper UI/gallery is not proof of native Home-only
+behavior. Current subtlesayak/open-dash explicitly excludes dashboard protocol and
+projection implementations. These references supply leads, not validation on the
+owner's firmware.
+
+Public references:
+- https://github.com/cotton1234/tripper/blob/a33d83085d3585d20473823ed5d5c88f74cd0d83/TODO.md
+- https://github.com/subtlesayak/open-dash/blob/main/README.md

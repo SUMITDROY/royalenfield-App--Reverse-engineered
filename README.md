@@ -24,6 +24,10 @@ in a 30-second streaming test. Open **Personalise cockpit**, choose a photo, the
 must remain connected: this is projected video, not a persistent native
 speedometer wallpaper. Stop it with **Stop Dash wallpaper**; it also stops when
 navigation starts or the connection is lost, with an eight-hour session limit.
+**Known hardware limitation:** joystick exit/screen switching during idle photo
+projection failed in repeated owner tests. Automatic native Home-only wallpaper
+is not implemented, and the reported Dash restart remains unexplained. Use the
+phone Stop control; do not treat the experimental exit hooks as a working feature.
 Long-duration and automatic handover validation remain pending.
 
 The compact navigation card shows artwork, song, artist and playing/paused state.

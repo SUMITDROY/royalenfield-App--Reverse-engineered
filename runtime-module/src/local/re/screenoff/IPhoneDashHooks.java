@@ -78,10 +78,12 @@ final class IPhoneDashHooks {
             Bundle b=context.getContentResolver().call(BridgeProvider.URI,"state",null,null);
             if(b==null)throw new IllegalStateException("Empty bridge provider response");
             long version=b.getLong("artVersion");
-            if(version!=artVersion){
-                artVersion=version;art=null;
+            if(ArtworkDelivery.needsLoad(version,artVersion,art)){
+                if(version!=artVersion)art=null;
                 if(b.getBoolean("mediaReady")&&!b.getString("title","").isEmpty())try(InputStream in=context.getContentResolver().openInputStream(Uri.withAppendedPath(BridgeProvider.URI,"art"))){
-                    Bitmap decoded=BitmapFactory.decodeStream(in);if(decoded!=null&&decoded.getWidth()<=96&&decoded.getHeight()<=96)art=decoded;
+                    Bitmap decoded=BitmapFactory.decodeStream(in);
+                    if(decoded!=null&&decoded.getWidth()<=96&&decoded.getHeight()<=96){art=decoded;artVersion=version;event("IPHONE_ARTWORK_IPC_LOADED");}
+                    else if(decoded!=null)decoded.recycle();
                 }catch(java.io.FileNotFoundException ignored){}
             }
             if(b.getLong("callerPhotoVersion")!=callerVersion){callerVersion=b.getLong("callerPhotoVersion");callerArt=null;
@@ -132,7 +134,10 @@ final class IPhoneDashHooks {
                     .putString(MediaMetadata.METADATA_KEY_ARTIST,b.getString("artist",""))
                     .putString(MediaMetadata.METADATA_KEY_ALBUM,b.getString("album",""))
                     .putString(MediaMetadata.METADATA_KEY_MEDIA_ID,key);
-                Bitmap image=art;if(image!=null)metadata.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART,image);
+                Bitmap image=art;
+                // RE thumbnails/recycles its metadata bitmap. Give it an owned copy so
+                // periodic native forwarding cannot invalidate the map-overlay cache.
+                if(image!=null&&!image.isRecycled())metadata.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART,ArtworkDelivery.nativeCopy(image));
                 Object compat=XposedHelpers.callStaticMethod(XposedHelpers.findClass("android.support.v4.media.MediaMetadataCompat",loader),"b",metadata.build());
                 XposedHelpers.callMethod(service,"A",compat);sentMedia=key;lastForward=SystemClock.elapsedRealtime();event("IPHONE_MEDIA_PACKET_SUBMITTED");
             }

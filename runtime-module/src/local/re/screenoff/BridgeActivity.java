@@ -67,6 +67,7 @@ public final class BridgeActivity extends Activity {
         section(layout,"05  /  DISPLAY & SYSTEM");
         CheckBox art=new CheckBox(this);art.setText("Look up cover art online (sends track title/artist to Apple)");art.setChecked(getSharedPreferences("bridge",0).getBoolean("artwork",false));layout.addView(art);
         art.setOnCheckedChangeListener((v,on)->{getSharedPreferences("bridge",0).edit().putBoolean("artwork",on).apply();if(BridgeService.current!=null)BridgeService.current.artworkPreferenceChanged();});
+        button(layout,"Retry cover artwork lookup",v->{if(BridgeService.current!=null)BridgeService.current.artworkPreferenceChanged();});
         CheckBox overlay=new CheckBox(this);overlay.setText("Show media/call overlay on navigation");overlay.setChecked(getSharedPreferences("bridge",0).getBoolean("overlay",true));layout.addView(overlay);
         overlay.setOnCheckedChangeListener((v,on)->getSharedPreferences("bridge",0).edit().putBoolean("overlay",on).apply());
         button(layout,"Royal Enfield notification access",v->startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));

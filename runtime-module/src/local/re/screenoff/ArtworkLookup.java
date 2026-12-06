@@ -16,7 +16,7 @@ final class ArtworkLookup {
     private final Context context;private final Runnable updated;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
-    private volatile Bitmap cover;private volatile long generation;private String key="";
+    private volatile Bitmap cover;private long lastAttempt;private boolean retryScheduled;private volatile long generation;private String key="";
     ArtworkLookup(Context c,Runnable r){context=c;updated=r;clear();}
     Bitmap bitmap(){return cover;}
     private void clear(){cover=null;new File(context.getFilesDir(),"cover.png").delete();BridgeState.artVersion++;}
@@ -24,7 +24,7 @@ final class ArtworkLookup {
         final String title=BridgeState.title,artist=BridgeState.artist;
         boolean enabled=context.getSharedPreferences("bridge",0).getBoolean("artwork",false);
         String next=enabled?title+"\n"+artist:"";
-        if(next.equals(key))return;key=next;final long token=++generation;clear();updated.run();
+        if(next.equals(key)){if(enabled&&cover==null&&SystemClock.elapsedRealtime()-lastAttempt>30000&&!retryScheduled){retryScheduled=true;handler.postDelayed(()->{retryScheduled=false;preferenceChanged();},5000);}return;}key=next;lastAttempt=SystemClock.elapsedRealtime();final long token=++generation;clear();updated.run();
         if(!enabled||title.isEmpty()||artist.isEmpty())return;
         handler.postDelayed(()->{
             if(token!=generation)return;
@@ -32,7 +32,6 @@ final class ArtworkLookup {
         },1500);
     }
     void preferenceChanged(){key="\u0000";changed();}
-    private static String normalized(String s){return s.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]","");}
     private byte[] download(URL url,int max)throws Exception {
         if(!"https".equals(url.getProtocol()))throw new IOException("HTTPS required");
         ConnectivityManager cm=context.getSystemService(ConnectivityManager.class);Network selected=null;
@@ -57,18 +56,23 @@ final class ArtworkLookup {
     }
     private void lookup(String title,String artist,long token){
         try {
-            String query=URLEncoder.encode(title+" "+artist,"UTF-8");
-            JSONObject response=new JSONObject(new String(download(new URL("https://itunes.apple.com/search?entity=song&limit=8&term="+query),256*1024),StandardCharsets.UTF_8));
-            JSONArray results=response.optJSONArray("results");String url=null;
-            if(results!=null)for(int i=0;i<results.length();i++){
-                JSONObject item=results.getJSONObject(i);
-                if(normalized(title).equals(normalized(item.optString("trackName")))&&normalized(artist).equals(normalized(item.optString("artistName")))){
-                    url=item.optString("artworkUrl100",null);break;
+            String country=Locale.getDefault().getCountry();
+            try{String sim=context.getSystemService(android.telephony.TelephonyManager.class).getNetworkCountryIso();if(sim!=null&&!sim.isEmpty())country=sim;}catch(Exception ignored){}
+            java.util.LinkedHashSet<String> countries=new java.util.LinkedHashSet<>();countries.add(ArtworkMatch.region(country));countries.add("us");
+            String url=null;
+            for(String region:countries){
+                String query=URLEncoder.encode(title+" "+artist,"UTF-8");
+                JSONObject response=new JSONObject(new String(download(new URL("https://itunes.apple.com/search?entity=song&limit=50&country="+region+"&term="+query),512*1024),StandardCharsets.UTF_8));
+                JSONArray results=response.optJSONArray("results");
+                if(results!=null)for(int i=0;i<results.length();i++){
+                    JSONObject item=results.getJSONObject(i);
+                    if(ArtworkMatch.matches(title,artist,item.optString("trackName"),item.optString("artistName"))){url=item.optString("artworkUrl100",null);break;}
                 }
+                if(url!=null)break;
             }
             if(url==null){BridgeState.log("ARTWORK_NO_EXACT_CATALOG_MATCH",null);return;}
             URL image=new URL(url);String host=image.getHost().toLowerCase(Locale.ROOT);
-            if(!host.endsWith(".mzstatic.com"))throw new IOException("Unexpected artwork host");
+            if(!host.endsWith(".mzstatic.com")&&!host.equals("mzstatic.com"))throw new IOException("Unexpected artwork host");
             byte[] imageBytes=download(image,512*1024);
             BitmapFactory.Options bounds=new BitmapFactory.Options();bounds.inJustDecodeBounds=true;
             BitmapFactory.decodeByteArray(imageBytes,0,imageBytes.length,bounds);

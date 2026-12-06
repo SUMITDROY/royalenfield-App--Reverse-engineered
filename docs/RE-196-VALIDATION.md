@@ -59,3 +59,29 @@ establishes outgoing forwarding only: native display remains unresolved. The
 reported iPhone playback state was paused, and navigation encoder state stopped;
 active-playback and map-overlay display still need physical testing. The previous
 availability change is therefore not recorded as a successful banner fix.
+
+## Artwork investigation and 0.7.5 corrections
+
+Git history confirmed `ArtworkLookup.java` was byte-identical to the initial
+published implementation before this investigation. No removed iPhone-image
+transport was found in committed history. There were two delivery weaknesses:
+art version was consumed before an image read succeeded, and native metadata used
+the same cached bitmap held for the navigation overlay. The hook now retries a
+missing/recycled bitmap without waiting for a new version and supplies an independent
+native bitmap. An isolated device test passed retry and native-recycle ownership.
+A user-triggered lookup retry is available. Failed lookups can retry on later
+metadata events rather than remaining permanently keyed to a failed attempt.
+
+Catalog search now tries the phone's network/locale storefront plus US fallback,
+examines up to 50 results, and tolerates explicit official-video/audio/lyrics label
+suffixes while still requiring the same normalized title and artist. Live/remix
+edition differences and publisher-vs-artist mismatches are not fuzzy-matched.
+Protocol/matching tests passed formatting, Unicode, edition/artist isolation and
+storefront validation. Missing YouTube catalog matches remain an honest limitation;
+this is catalog art, not the exact iPhone thumbnail.
+
+Real Apple Music test: owner played “Endhar Hobo Nuware” / Zubeen Garg. The bridge
+logged `ARTWORK_CATALOG_MATCH_READY`, followed by RE hook
+`IPHONE_ARTWORK_IPC_LOADED`. The Dash transport was disconnected at that moment;
+physical cover display must still be confirmed after reconnect. No user-selected
+image or private phone data is included in the repository.

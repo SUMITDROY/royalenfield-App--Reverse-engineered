@@ -10,3 +10,6 @@ subprocess.run([str(java/'java'),'-cp',str(out),'local.re.screenoff.AppleProtoco
 
 subprocess.run([str(java/'javac'),'-d',str(out),str(root/'runtime-module/src/local/re/screenoff/DashMediaProtocol.java'),str(root/'runtime-module/tests/DashMediaProtocolTest.java')],check=True)
 subprocess.run([str(java/'java'),'-cp',str(out),'local.re.screenoff.DashMediaProtocolTest'],check=True)
+
+subprocess.run([str(java/'javac'),'-d',str(out),str(root/'runtime-module/src/local/re/screenoff/ArtworkMatch.java'),str(root/'runtime-module/tests/ArtworkMatchTest.java')],check=True)
+subprocess.run([str(java/'java'),'-cp',str(out),'local.re.screenoff.ArtworkMatchTest'],check=True)

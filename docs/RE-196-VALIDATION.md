@@ -266,3 +266,12 @@ during the trace; zero Bluetooth receive events were logged, and no hook setup
 failure was found. This is evidence only for the traced receiver/session, not
 proof that all firmware/transport variants lack a screen signal. No native Home
 state detector was established. Automatic Home-only wallpaper remains unimplemented.
+
+Further reference review: the locally pinned cotton1234/tripper TODO explicitly
+lists joystick forwarding outside media mode as unresolved, despite documenting
+idle wallpaper gallery controls. It must not be cited as proof of automatic
+native Home-only wallpaper support. The phone's available cached HCI trace was
+read privately; it contained classic ACL/signalling traffic but no decoded fixed
+ATT-channel packets in this capture. This does not establish a Home-state signal
+or rule out every Bluetooth transport. No firmware interface or native Home
+background command has been verified. Raw controller traces stay private.

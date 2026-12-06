@@ -166,3 +166,15 @@ JVM notification-format tests passed. Installed without restarting active RE
 navigation; the locked-phone post-call sequence still needs physical retesting.
 Joystick call/music routing during full navigation remains a separate unresolved
 item; this update does not claim to fix it.
+
+### 0.7.12 caller ID latency
+
+Incoming ANCS requests now take priority over queued ordinary notifications (an
+already outstanding request is not unsafely interrupted). Android contact lookup
+retrieves a name alongside the existing caller-photo lookup and ties its result
+to the current HFP call token. It can show a local name without waiting for iOS
+notification attributes. Existing contacts permission, caller-photo opt-in and
+privacy gating apply. Unknown numbers still show the number; iPhone-only names
+remain dependent on iOS delivery. RE bridge polling is reduced to 250 ms on next
+RE restart. On-device call-state/action-isolation tests passed and 0.7.12 was
+installed. No measured before/after real-call latency is claimed yet.

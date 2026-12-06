@@ -70,7 +70,7 @@ final class IPhoneDashHooks {
                 }
             }));
             HandlerThread thread=new HandlerThread("TripperIPhoneBridge");thread.start();worker=new Handler(thread.getLooper());
-            worker.post(new Runnable(){public void run(){poll();worker.postDelayed(this,1000);}});
+            worker.post(new Runnable(){public void run(){poll();worker.postDelayed(this,250);}});
             Diagnostics.event(context,"IPHONE_BRIDGE_HOOKS_READY");
         }catch(Throwable e){for(XC_MethodHook.Unhook h:hooks)h.unhook();Diagnostics.error("IPHONE_BRIDGE_HOOK_SETUP_FAILED_SCREENOFF_UNCHANGED",e);}
     }

@@ -329,7 +329,7 @@ public final class BridgeService extends Service {
             if((flags&8)==0)BridgeState.positiveLabel="";if((flags&16)==0)BridgeState.negativeLabel="";
             }
         }
-        if(notices.size()<32){notices.add(n);nextNotice();}else BridgeState.log("ANCS_NOTICE_QUEUE_FULL",null);
+        if(notices.size()<32){if(category==1)notices.addFirst(n);else notices.addLast(n);nextNotice();}else BridgeState.log("ANCS_NOTICE_QUEUE_FULL",null);
         BridgeState.log("ANCS_EVENT_"+event+"_CATEGORY_"+category,null);
     }
     private void nextNotice(){

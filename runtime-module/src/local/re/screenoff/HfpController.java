@@ -58,6 +58,7 @@ final class HfpController {
         boolean specific=!BridgeState.call.isEmpty()&&!BridgeState.call.equals("Incoming iPhone call")&&!BridgeState.call.equals("iPhone call");
         String label=lastUuid.equals(uuid)&&specific?BridgeState.call:chosen.optString("number","iPhone call");
         if(!lastUuid.equals(uuid)&&!BridgeState.callToken.startsWith("hfp:")&&BridgeState.callPhase.equals("ringing")&&specific)label=BridgeState.call;
+        String localName=CallerPhotos.name("hfp:"+uuid);if(!localName.isEmpty())label=localName;
         if(!lastUuid.equals(uuid)||lastCallState!=state)BridgeState.log("HFP_CALL_OBSERVED_STATE_"+state,null);
         lastCallState=state;
         lastUuid=uuid;BridgeState.call=label.isEmpty()?"iPhone call":AppleProtocol.clean(label,96);

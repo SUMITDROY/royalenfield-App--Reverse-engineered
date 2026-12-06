@@ -32,6 +32,7 @@ if args.version==196:
         for old,new in rename.items():value=value.replace(old,new)
         return value
     targets={mapped(cls):[mapped(method) for method in methods] for cls,methods in targets.items()}
+if args.version==196:targets["bluconnect/yfm"]=["S(Ljava/lang/String;)V"]
 for cls,methods in targets.items():
     files=list(args.decoded.glob('smali*/'+cls+'.smali'))
     assert len(files)==1,(cls,'original smali missing/ambiguous')

@@ -178,3 +178,15 @@ privacy gating apply. Unknown numbers still show the number; iPhone-only names
 remain dependent on iOS delivery. RE bridge polling is reduced to 250 ms on next
 RE restart. On-device call-state/action-isolation tests passed and 0.7.12 was
 installed. No measured before/after real-call latency is claimed yet.
+
+### 0.7.13 wallpaper exit controls
+
+Photo projection previously kept sending frame heartbeats when the rider tried
+to switch Dash screens. RE-196's verified joystick TLV dispatcher now cancels the
+wallpaper worker on any valid button event without consuming it. RE continues
+normal dispatch/acknowledgement. Incoming calls also cancel wallpaper. Existing
+cleanup sends projection-off, and the same request cannot auto-restart. A first
+press may exit projection; a second may be necessary for the destination screen.
+This does not turn wallpaper into a native instrument background. The added
+parser signature passes the original APK contract check. Installed; RE restart
+and physical switching verification remain pending.

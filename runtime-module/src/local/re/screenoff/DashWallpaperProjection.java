@@ -9,13 +9,27 @@ import android.os.*;
 import java.io.InputStream;
 import java.net.*;
 import de.robv.android.xposed.XposedHelpers;
+import de.robv.android.xposed.XC_MethodHook;
 
 /** Isolated, bounded idle projection. Never starts RE's shared encoder/queue. */
 final class DashWallpaperProjection {
     private static volatile boolean running,cancel;private static volatile String phase="IDLE";private static volatile long progress;private static long consumed;
+    static void installControls(Context context,ClassLoader loader){
+        // Explicit RE-196 parser mapping: S receives a 09/00 joystick TLV.
+        if(HookTargets.version!=196)return;
+        XposedHelpers.findAndHookMethod("bluconnect.yfm",loader,"S",String.class,new XC_MethodHook(){
+            @Override protected void beforeHookedMethod(MethodHookParam p){
+                String tlv=(String)p.args[0];
+                if(running&&tlv!=null&&tlv.matches("(?i)09000001[0-9a-f]{2}")){
+                    cancel=true;event(context,"WALLPAPER_YIELD_TO_JOYSTICK");
+                }
+                // Never consume the event: RE still handles/acknowledges it.
+            }
+        });
+    }
     static synchronized void update(Context context,ClassLoader loader,Bundle state){
         long request=state.getLong("wallpaperUntil");
-        if(running){if(request<=SystemClock.elapsedRealtime()||RuntimeHooks.navigationActive())cancel=true;return;}
+        if(running){if(request<=SystemClock.elapsedRealtime()||RuntimeHooks.navigationActive()||!state.getString("call","").isEmpty())cancel=true;return;}
         if(request<=SystemClock.elapsedRealtime()||request==consumed)return;consumed=request;cancel=false;running=true;progress=SystemClock.elapsedRealtime();
         Handler watchdog=new Handler(Looper.getMainLooper());watchdog.postDelayed(new Runnable(){public void run(){
             if(!running||consumed!=request)return;

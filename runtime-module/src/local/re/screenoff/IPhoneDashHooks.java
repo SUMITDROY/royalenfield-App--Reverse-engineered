@@ -69,6 +69,7 @@ final class IPhoneDashHooks {
                     catch(Throwable e){if(e instanceof OutOfMemoryError)overlayDisabled=true;error("IPHONE_OVERLAY_FAILED",e);}
                 }
             }));
+            try{DashWallpaperProjection.installControls(context,loader);}catch(Throwable e){Diagnostics.error("WALLPAPER_CONTROL_HOOK_FAILED",e);}
             HandlerThread thread=new HandlerThread("TripperIPhoneBridge");thread.start();worker=new Handler(thread.getLooper());
             worker.post(new Runnable(){public void run(){poll();worker.postDelayed(this,250);}});
             Diagnostics.event(context,"IPHONE_BRIDGE_HOOKS_READY");

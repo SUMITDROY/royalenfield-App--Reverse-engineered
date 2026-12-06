@@ -64,13 +64,18 @@ final class IPhoneDashHooks {
             }
             hooks.add(XposedHelpers.findAndHookMethod(HookTargets.encoder(),loader,"g",Bitmap.class,String.class,new XC_MethodHook(){
                 @Override protected void beforeHookedMethod(MethodHookParam p){
-                    if(overlayDisabled||!fresh()||!state.getBoolean("overlay")||!state.getBoolean("running"))return;
-                    try{Bitmap original=(Bitmap)p.args[0];Bitmap composite=overlay(original);if(composite!=original)p.args[0]=composite;}
-                    catch(Throwable e){if(e instanceof OutOfMemoryError)overlayDisabled=true;error("IPHONE_OVERLAY_FAILED",e);}
+                    if(!fresh())return;
+                    try{
+                        Bitmap original=(Bitmap)p.args[0],base=HostedPhotoView.frame(original),composite=base;
+                        if(!overlayDisabled&&state.getBoolean("overlay")&&state.getBoolean("running"))composite=overlay(base);
+                        if(composite!=original)p.args[0]=composite;
+                        if(base!=original&&composite!=base)base.recycle();
+                    }catch(Throwable e){HostedPhotoView.stop("FRAME_FAILED");if(e instanceof OutOfMemoryError)overlayDisabled=true;error("IPHONE_OVERLAY_FAILED",e);}
                 }
             }));
             try{DashWallpaperProjection.installControls(context,loader);}catch(Throwable e){Diagnostics.error("WALLPAPER_CONTROL_HOOK_FAILED",e);}
             HandlerThread thread=new HandlerThread("TripperIPhoneBridge");thread.start();worker=new Handler(thread.getLooper());
+            HostedPhotoView.install(context,loader,worker);
             worker.post(new Runnable(){public void run(){poll();worker.postDelayed(this,250);}});
             Diagnostics.event(context,"IPHONE_BRIDGE_HOOKS_READY");
         }catch(Throwable e){for(XC_MethodHook.Unhook h:hooks)h.unhook();Diagnostics.error("IPHONE_BRIDGE_HOOK_SETUP_FAILED_SCREENOFF_UNCHANGED",e);}
@@ -92,6 +97,7 @@ final class IPhoneDashHooks {
             if(b.getLong("callerPhotoVersion")!=callerVersion){callerVersion=b.getLong("callerPhotoVersion");callerArt=null;
                 if(b.getBoolean("callerPhoto"))try(InputStream in=context.getContentResolver().openInputStream(Uri.withAppendedPath(BridgeProvider.URI,"caller"))){callerArt=BitmapFactory.decodeStream(in);}catch(java.io.FileNotFoundException ignored){}
             }
+            HostedPhotoView.update(b);
             DashWallpaperProjection.update(context,loader,b);
             state=b;lastPoll=SystemClock.elapsedRealtime();main.post(()->forward(b));
         }catch(Exception e){DashWallpaperProjection.update(context,loader,Bundle.EMPTY);state=Bundle.EMPTY;art=null;lastPoll=0;error("IPHONE_BRIDGE_IPC_FAILED",e);}
@@ -106,7 +112,7 @@ final class IPhoneDashHooks {
     }
     private static void forward(Bundle b){
         try {
-            boolean dash=connected();Bundle link=new Bundle();link.putBoolean("connected",dash);
+            boolean dash=connected();Bundle link=new Bundle();link.putBoolean("connected",dash);link.putBoolean("projection",RuntimeHooks.navigationActive());
             if(worker!=null)worker.post(()->{try{context.getContentResolver().call(BridgeProvider.URI,"dashState",null,link);}catch(Exception ignored){}});
             if(!dash){sentCall="";sentMedia="";sentMusicState=-1;lastMusicState=0;return;}
             String call=b.getString("call",""),phase=b.getString("callPhase","");String token=b.getString("callToken","");

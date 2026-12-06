@@ -3,6 +3,7 @@ import android.app.Instrumentation;
 import android.graphics.*;
 import android.os.Bundle;
 import local.re.screenoff.OverlayRenderer;
+import local.re.screenoff.PhotoFrameRenderer;
 
 public final class OverlayDeviceTest extends Instrumentation {
     private void check(boolean ok,String reason){if(!ok)throw new AssertionError(reason);}
@@ -30,6 +31,12 @@ public final class OverlayDeviceTest extends Instrumentation {
             check(OverlayRenderer.render(map,state,null)==map,"Empty state must preserve original frame");
             state.putString("title","Long title 😀 with Unicode — "+new String(new char[100]).replace('\0','x'));state.putString("artist","Artist");
             Bitmap cover=Bitmap.createBitmap(96,96,Bitmap.Config.ARGB_8888);cover.eraseColor(Color.RED);
+            Bitmap photoFrame=PhotoFrameRenderer.render(map,cover);
+            check(photoFrame!=map&&photoFrame.getWidth()==526&&photoFrame.getHeight()==300,"Hosted photo dimensions");
+            check(photoFrame.getPixel(400,150)==Color.RED,"Photo must fill official frame");
+            check(map.getPixel(400,150)==Color.BLUE,"Hosted photo must preserve source map");
+            check(PhotoFrameRenderer.render(map,null)==map,"Missing photo must preserve map");
+            check(PhotoFrameRenderer.render(Bitmap.createBitmap(100,100,Bitmap.Config.ARGB_8888),cover).getWidth()==100,"Unexpected photo-frame dimensions must fail open");
             Bitmap rendered=OverlayRenderer.render(map,state,cover);
             check(rendered!=map&&rendered.isMutable(),"Overlay needs a separate mutable bitmap");
             check(map.getPixel(300,235)==Color.BLUE,"Original frame was modified");
@@ -58,7 +65,7 @@ public final class OverlayDeviceTest extends Instrumentation {
             check(OverlayRenderer.render(small,state,null)==small,"Unexpected dimensions must fail open");
             Bitmap immutable=map.copy(Bitmap.Config.ARGB_8888,false);
             check(OverlayRenderer.render(immutable,state,null)!=immutable,"Immutable inputs must be supported");
-            result.putString("stream","PASS: translucency, legacy colour migration, caller avatar, call phases, overlay bounds, original-frame preservation, cover rendering, Unicode text, call priority, dimension guard, immutable input\n");finish(-1,result);
+            result.putString("stream","PASS: hosted photo fill/dimensions/source preservation/fallback, translucency, legacy colour migration, caller avatar, call phases, overlay bounds, original-frame preservation, cover rendering, Unicode text, call priority, dimension guard, immutable input\n");finish(-1,result);
         }catch(Throwable e){result.putString("stream","FAIL: "+e);finish(0,result);}
     }
 }

@@ -35,7 +35,8 @@ public final class BridgeProvider extends ContentProvider {
             }
             return BridgeState.snapshot();
         }
-        if("dashState".equals(method)&&extras!=null){BridgeState.dashConnected=extras.getBoolean("connected");BridgeState.dashUpdated=SystemClock.elapsedRealtime();return Bundle.EMPTY;}
+        if("stopPhotoView".equals(method)&&extras!=null){if(BridgeState.photoViewUntil==extras.getLong("request"))BridgeState.photoViewUntil=0;return Bundle.EMPTY;}
+        if("dashState".equals(method)&&extras!=null){BridgeState.officialProjection=extras.getBoolean("projection");BridgeState.dashConnected=extras.getBoolean("connected");BridgeState.dashUpdated=SystemClock.elapsedRealtime();return Bundle.EMPTY;}
         if("command".equals(method)){
             int command=extras==null?-1:extras.getInt("command",-1);
             if(command>=0&&command<=6&&BridgeService.current!=null)BridgeService.current.command(command);

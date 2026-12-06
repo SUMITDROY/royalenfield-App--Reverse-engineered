@@ -275,3 +275,23 @@ read privately; it contained classic ACL/signalling traffic but no decoded fixed
 ATT-channel packets in this capture. This does not establish a Home-state signal
 or rule out every Bluetooth transport. No firmware interface or native Home
 background command has been verified. Raw controller traces stay private.
+
+### 0.7.20 official-session photo view (alternative under test)
+
+A separate bounded photo view replaces pixels in the official encoder's existing
+frame callback. It starts no encoder, socket or projection control sequence and
+requires an already-active RE full-map session. The live RE route/instrument
+panels are retained; no guidance data is fabricated. It covers the projected map
+for at most 30 seconds while stationary, explicitly labelled PHOTO VIEW.
+
+The RE-196 parsed button callback exits locally before normal dispatch, without
+consuming the event or altering RE's acknowledgement/action. Calls, projection
+ending, expiry, Return to map and image/frame errors also exit. A cancelled
+request is not revived by stale provider snapshots. Unknown/unsupported versions
+refuse the view. Native Home auto-start/return is not implemented.
+
+The on-device renderer test passed photo fill, dimensions, source preservation
+and missing-image/invalid-size fallback alongside the existing translucent-card
+suite. RE-196 exact hook-contract checks passed and the APK built. This is not
+physical switching verification; installation/reload awaits the rider stopping
+navigation. Legacy idle projection remains labelled unresolved in the UI.

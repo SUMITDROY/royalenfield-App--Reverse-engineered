@@ -20,7 +20,13 @@ public final class AppearanceActivity extends Activity {
         button(box,"Choose wallpaper from photos",()->{if(importing)return;startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE),301);});
         button(box,"Built-in wallpaper",()->new AlertDialog.Builder(this).setTitle("Background").setItems(new String[]{"Cyan technical grid","Ember technical grid","Plain dark"},(d,n)->{DashboardAppearance.prefs(this).edit().putString("wallpaper",new String[]{"grid","ember","plain"}[n]).apply();refresh();}).show());
         button(box,"Remove saved photo wallpaper",()->{new File(getFilesDir(),"dashboard-wallpaper.png").delete();DashboardAppearance.prefs(this).edit().putString("wallpaper","grid").apply();refresh();});
-        button(box,"Show wallpaper on Dash",()->requestWallpaper(8*60*60*1000L));
+        button(box,"Test photo inside RE navigation (30 seconds)",()->{
+            if(!new File(getFilesDir(),"dashboard-wallpaper.png").isFile()){Toast.makeText(this,"Choose a photo first",Toast.LENGTH_LONG).show();return;}
+            if(!BridgeState.officialProjection||SystemClock.elapsedRealtime()-BridgeState.dashUpdated>5000){Toast.makeText(this,"Start full-map projection in Royal Enfield first",Toast.LENGTH_LONG).show();return;}
+            new AlertDialog.Builder(this).setTitle("Stationary photo view test").setMessage("Keep the bike stationary. This temporarily covers the projected map with your photo, using RE’s existing session. Joystick returns to the map; a call or 30-second timeout also exits. Native route/instrument panels remain. This is not native Home wallpaper.").setNegativeButton("Cancel",null).setPositiveButton("Start photo view",(d,n)->{BridgeState.wallpaperUntil=0;BridgeState.photoViewUntil=SystemClock.elapsedRealtime()+30000;BridgeState.log("HOSTED_PHOTO_REQUESTED",null);}).show();
+        });
+        button(box,"Return to map",()->{BridgeState.photoViewUntil=0;});
+        button(box,"Legacy idle wallpaper (switching unresolved)",()->requestWallpaper(8*60*60*1000L));
         button(box,"Test wallpaper on Dash (30 seconds)",()->{
             if(!new File(getFilesDir(),"dashboard-wallpaper.png").isFile()){Toast.makeText(this,"Choose a photo wallpaper first",Toast.LENGTH_LONG).show();return;}
             new AlertDialog.Builder(this).setTitle("Stationary Dash projection test").setMessage("Stop navigation and keep the bike stationary. This streams your photo for 30 seconds; it does not change native instrument firmware. Check the bike display and report the result. Stream failures are saved in diagnostics.").setNegativeButton("Cancel",null).setPositiveButton("Start test",(d,n)->{BridgeState.wallpaperUntil=SystemClock.elapsedRealtime()+30000;BridgeState.log("WALLPAPER_TEST_REQUESTED",null);Toast.makeText(this,"Test requested; Royal Enfield must be running and connected",Toast.LENGTH_LONG).show();}).show();

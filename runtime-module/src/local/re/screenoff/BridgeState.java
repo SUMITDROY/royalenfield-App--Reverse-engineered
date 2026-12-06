@@ -14,7 +14,7 @@ final class BridgeState {
     static volatile Context context;
     static volatile String status="Stopped", title="",artist="",album="",player="",call="",alert="";
     static volatile boolean mediaReady, callsReady, playing, running;
-    static volatile long wallpaperUntil;
+    static volatile long wallpaperUntil,photoViewUntil;static volatile boolean officialProjection;
     static volatile long changed, artVersion, callUntil, alertUntil, lastHook;
     static volatile String callToken="",positiveLabel="",negativeLabel="",callPhase="";
     static volatile String hfpStatus="Not enabled";static volatile boolean hfpReady;static volatile long connectedSince,hfpLastUpdate;
@@ -39,7 +39,7 @@ final class BridgeState {
         if(hfpReady&&now-hfpLastUpdate>5000){hfpReady=false;if(callToken.startsWith("hfp:"))clearCall();log("HFP_HEARTBEAT_TIMEOUT",null);}
         if(callUntil>0&&now>callUntil){clearCall();changed++;log("CALL_ALERT_EXPIRED",null);}
         if(alertUntil>0&&now>alertUntil){alert="";alertUntil=0;changed++;}
-        Bundle b=new Bundle();b.putLong("wallpaperUntil",wallpaperUntil);b.putString("status",status);b.putBoolean("running",running);
+        Bundle b=new Bundle();b.putLong("photoViewUntil",photoViewUntil);b.putLong("wallpaperUntil",wallpaperUntil);b.putString("status",status);b.putBoolean("running",running);
         b.putBoolean("mediaReady",mediaReady);b.putBoolean("callsReady",callsReady);
         b.putBoolean("playing",playing);b.putString("title",title);b.putString("artist",artist);
         b.putString("album",album);b.putString("player",player);b.putString("call",call);b.putString("alert",alert);

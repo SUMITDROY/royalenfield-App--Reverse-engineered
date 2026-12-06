@@ -15,15 +15,17 @@ import de.robv.android.xposed.XC_MethodHook;
 final class DashWallpaperProjection {
     private static volatile boolean running,cancel;private static volatile String phase="IDLE";private static volatile long progress;private static long consumed;private static volatile long controlsArmedAt;
     static void installControls(Context context,ClassLoader loader){
-        // Explicit RE-196 parser mapping: S receives a 09/00 joystick TLV.
-        if(HookTargets.version!=196)return;
-        XposedHelpers.findAndHookMethod("bluconnect.yfm",loader,"S",String.class,new XC_MethodHook(){
-            @Override protected void beforeHookedMethod(MethodHookParam p){
-                String tlv=(String)p.args[0];
-                if(running&&controlsArmedAt>0&&SystemClock.elapsedRealtime()>=controlsArmedAt&&tlv!=null&&tlv.matches("(?i)09000001[0-9a-f]{2}")){
-                    cancel=true;event(context,"WALLPAPER_YIELD_TO_JOYSTICK");
+        XposedHelpers.findAndHookMethod(DatagramSocket.class,"receive",DatagramPacket.class,new XC_MethodHook(){
+            @Override protected void afterHookedMethod(MethodHookParam p){
+                if(p.hasThrowable()||!running||controlsArmedAt==0||SystemClock.elapsedRealtime()<controlsArmedAt)return;
+                DatagramPacket packet=(DatagramPacket)p.args[0];
+                if(packet.getAddress()==null||!"192.168.1.1".equals(packet.getAddress().getHostAddress()))return;
+                byte[] data=packet.getData();int start=packet.getOffset(),end=start+packet.getLength();
+                // Dash-to-phone control packets have an eight-byte envelope.
+                for(int i=start+8;i+4<=end;){int type=data[i]&255,sub=data[i+1]&255,length=((data[i+2]&255)<<8)|(data[i+3]&255);i+=4;if(length>end-i)return;
+                    if(type==9&&sub==0&&length==1){cancel=true;event(context,"WALLPAPER_YIELD_TO_CONTROL_PACKET");return;}i+=length;
                 }
-                // Never consume the event: RE still handles/acknowledges it.
+                // Observe only; the original receive buffer and RE dispatch stay intact.
             }
         });
     }
@@ -66,7 +68,7 @@ final class DashWallpaperProjection {
                 if(tick-lastCheck>1000){lastCheck=tick;if(cm.getNetworkCapabilities(dash)==null||XposedHelpers.getObjectField(transport,"b")==null||XposedHelpers.callMethod(manager,HookTargets.device())!=XposedHelpers.getStaticObjectField(XposedHelpers.findClass(HookTargets.manager()+"$b",loader),HookTargets.dash())){reason="DISCONNECTED";break;}}
                 if(tick-lastReport>10000){lastReport=tick;event(c,"WALLPAPER_PROGRESS_FRAMES_"+frames+"_PACKETS_"+packets);}
                 control(transport,"0556000155");
-                for(byte[] packet:encoder.frame(image)){if(cancel||RuntimeHooks.navigationActive())break;socket.send(new DatagramPacket(packet,packet.length));packets++;}frames++;if(packets>0&&controlsArmedAt==0)controlsArmedAt=SystemClock.elapsedRealtime()+1000;
+                for(byte[] packet:encoder.frame(image)){if(cancel||RuntimeHooks.navigationActive())break;socket.send(new DatagramPacket(packet,packet.length,InetAddress.getByName("192.168.1.1"),5000));packets++;}frames++;if(packets>0&&controlsArmedAt==0)controlsArmedAt=SystemClock.elapsedRealtime()+1000;
                 long pause=250-(SystemClock.elapsedRealtime()-tick);if(pause>0)Thread.sleep(pause);
             }
             if(RuntimeHooks.navigationActive())reason="NAVIGATION_TAKEOVER";else if(cancel)reason="CANCELLED";

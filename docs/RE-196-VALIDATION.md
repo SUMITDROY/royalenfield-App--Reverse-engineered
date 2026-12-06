@@ -199,3 +199,18 @@ misreported them as encoder failures. Exit controls now arm one second after the
 first encoded packets. Cancellation/navigation takeover with zero packets is not
 reported as an encoder failure. Build and RE-196 contract check passed; installed
 and reloaded while navigation was inactive. Physical startup/exit retest pending.
+
+### 0.7.15 wallpaper receive-path exit
+
+The owner reported an automatic Dash restart followed by failed screen switching.
+Logs show EDESTADDRREQ on a video send in one session, and continued frame progress
+without a joystick-yield event in a later session. This does not establish the
+cause of the firmware restart. The wallpaper session was stopped, not restarted.
+
+Exit detection now observes incoming DatagramSocket control payloads from the
+Dash directly, using the captured eight-byte incoming envelope and 09/00
+single-byte button TLV. It no longer depends on NavigationRoot's parser being
+registered while idle. Buffers and RE event dispatch are untouched. Video sends
+explicitly include the destination address/port. Build passed and the updated
+module was installed/reloaded. No new wallpaper session was started by the agent;
+physical exit behavior and restart cause remain unverified.

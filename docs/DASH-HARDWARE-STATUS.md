@@ -188,3 +188,11 @@ Sources:
 - https://www.royalenfield.com/in/en/re-app/
 - https://murkiriel.github.io/reau/pt/index.html
 - https://www.mihaiblaga.dev/reverse-engineering-royal-enfields-connected-bike-stack
+
+The owner subsequently read the installed Dash identifier as **REICVIS1702**.
+Treat this as the exact owner-reported identifier, not an independently verified
+mapping to decimal “17.02” or a guarantee of a firmware branch. Exact-string web
+searches did not locate an indexed matching vendor package or release notes.
+The earlier public 13.10 compatibility report must not be called the latest
+firmware for this bike. Matching official device/variant update metadata remains
+necessary before obtaining and analysing a package. No update was initiated.

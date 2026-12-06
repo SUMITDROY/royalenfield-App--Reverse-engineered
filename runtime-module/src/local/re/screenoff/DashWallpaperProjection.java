@@ -28,11 +28,12 @@ final class DashWallpaperProjection {
                 if(tlv!=null&&tlv.matches("(?i)09000001[0-9a-f]{2}"))button(context,"PARSED",Integer.parseInt(tlv.substring(8),16));
             }
         });
+        final long traceUntil=SystemClock.elapsedRealtime()+120000;
         XposedHelpers.findAndHookMethod("bluconnect.ck1",loader,"m",byte[].class,new XC_MethodHook(){
             @Override protected void beforeHookedMethod(MethodHookParam p){
-                if(!running)return;byte[] data=(byte[])p.args[0];
+                if(!running&&SystemClock.elapsedRealtime()>traceUntil)return;byte[] data=(byte[])p.args[0];
                 // Record only packet shape, never raw Bluetooth data/contact content.
-                if(data!=null&&data.length>0)event(context,"WALLPAPER_BLE_RX_TYPE_"+(data[0]&255)+"_LEN_"+data.length);
+                if(data!=null&&data.length>0)event(context,"DASH_SCREEN_TRACE_BLE_TYPE_"+(data[0]&255)+"_LEN_"+data.length);
             }
         });
     }

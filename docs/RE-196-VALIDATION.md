@@ -255,3 +255,14 @@ observed command before wallpaper entry. This is a hypothesis, not an establishe
 screen-switch command; route data is not fabricated or replayed. Build and RE-196
 hook-contract checks passed. Installed/reloaded for an owner-operated 30-second
 stationary test; result pending.
+
+### Native Home screen detection check
+
+The owner's labelled Home → right to Navigation → Home Wi-Fi capture showed no
+09 button event or changing short telemetry field identifying those transitions.
+Version 0.7.19 enabled a two-minute packet-shape trace in RE-196's Bluetooth
+`ck1.m` receiver even with wallpaper stopped. The owner repeated the transition
+during the trace; zero Bluetooth receive events were logged, and no hook setup
+failure was found. This is evidence only for the traced receiver/session, not
+proof that all firmware/transport variants lack a screen signal. No native Home
+state detector was established. Automatic Home-only wallpaper remains unimplemented.

@@ -243,3 +243,15 @@ appeared in the traced Wi-Fi/button/Bluetooth paths. The owner again reported
 buttons do not work. Entry acknowledgement is therefore insufficient and is not
 a verified fix. A known-working official navigation control session is required
 for a comparative setup trace; no additional guessed commands were sent.
+
+### 0.7.18 bounded zoom-control setup test
+
+A capture beginning before official navigation startup showed 06/0C=30 before
+projection entry, route-card setup, entry event 0x0B/ack, then projection-on.
+Earlier working navigation also produced 20 joystick events. The 06/08 difference
+was traced to `weatherIconId` and ruled out as a control fix. Official map code
+uses 06/0C=30 when zoom is available in both directions. The test build adds that
+observed command before wallpaper entry. This is a hypothesis, not an established
+screen-switch command; route data is not fabricated or replayed. Build and RE-196
+hook-contract checks passed. Installed/reloaded for an owner-operated 30-second
+stationary test; result pending.

@@ -80,6 +80,7 @@ final class DashWallpaperProjection {
             socket=new DatagramSocket();dash.bindSocket(socket);socket.connect(InetAddress.getByName("192.168.1.1"),5000);
             phase="CODEC_START";encoder=new DashWallpaperEncoder();encoder.start();
             wake=((PowerManager)c.getSystemService(Context.POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"tripper:wallpaper-test");wake.acquire(Math.max(1000,Math.min(until-SystemClock.elapsedRealtime()+5000,8*60*60*1000L+5000)));
+            control(transport,"060C000130");event(c,"WALLPAPER_ZOOM_CONTROL_STATE_SENT");Thread.sleep(40);
             control(transport,"0556000155");opened=true;Thread.sleep(60);control(transport,"0605000155");Thread.sleep(40);
             event(c,"WALLPAPER_ENCODER_READY_DISPLAY_UNVERIFIED");
             long deadline=Math.min(until,SystemClock.elapsedRealtime()+8*60*60*1000L);long lastCheck=0,lastReport=SystemClock.elapsedRealtime();

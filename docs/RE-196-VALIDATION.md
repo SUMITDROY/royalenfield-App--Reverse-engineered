@@ -128,3 +128,13 @@ and RE reloaded after the rider stopped navigation. AMS/ANCS/HFP and artwork
 recovered. Physical appearance of the redesigned call card remains to be checked
 on the next real incoming call; this styles the projected overlay, not the
 firmware's native call screen.
+
+
+A subsequent real incoming-call test was passively captured from outgoing video
+and decoded locally. The actual frame contained the translucent bottom-right
+incoming-call card, caller name, initial avatar, separate Answer/Decline controls
+and selected Answer indicator. The long name was ellipsized. No caller photo was
+present in that frame; no reason for the missing photo was established. No call
+action was invoked during this inspection. HFP ringing and call clearing were
+observed in logs. This confirms transmitted content; the bike display was not
+photographed. Raw call/video/map data remains private and excluded from Git.

@@ -56,7 +56,7 @@ final class BridgeState {
             if(profile.equals("navigation")){b.putBoolean("running",false);b.putBoolean("mediaReady",false);b.putString("call","");b.putString("alert","");b.putString("title","");}
             else if(profile.equals("music")){b.putString("call","");b.putString("alert","");}
             b.putBoolean("callerPhoto",CallerPhotos.available&&!privacy&&!call.isEmpty()&&profile.equals("full"));b.putLong("callerPhotoVersion",CallerPhotos.version);
-            b.putInt("overlayColor",prefs.getInt("overlayColor",0xDE101216));b.putBoolean("overlayLeft",prefs.getString("overlaySide","right").equals("left"));
+            b.putInt("overlayOpacity",prefs.getInt("overlayOpacity",156));b.putInt("overlayColor",prefs.getInt("overlayColor",0xDE101216));b.putBoolean("overlayLeft",prefs.getString("overlaySide","right").equals("left"));
             b.putString("health",prefs.getBoolean("healthOverlay",false)?RideHealth.battery(context)+(dashUpdated>0&&now-dashUpdated>10000?" • Dash link unknown":""):"");
         }
         return b;

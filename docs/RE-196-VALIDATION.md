@@ -108,3 +108,23 @@ owner confirmed “Visible on the right” on the physical bike display.
 Normal wallpaper start/stop controls use that stream with an eight-hour cap,
 connection checks and navigation takeover. They do not modify instrument firmware
 or auto-resume a stopped session. Extended-duration testing remains pending.
+
+### 0.7.9 translucent cards
+
+The renderer now composites a translucent dark background over navigation even
+when an older saved colour was opaque. Rider tools → Navigation overlay → Tile
+transparency offers light glass, balanced glass (default) and high contrast.
+Bottom-right placement remains saved. The call card uses a caller avatar/photo,
+prominent caller name, short call-phase label and separate available action chips.
+The current bike-button selection has a border and chevron; no touch capability
+is implied. Active calls show the available disconnect action. Unavailable remote
+actions are not synthesized.
+
+On-device rendering tests passed for background blending, legacy colours,
+caller-photo placement, incoming/active state rendering, source preservation,
+Unicode, dimensions and call priority. Generated previews use a synthetic map
+and fictional contact, not a real call. The signed 0.7.9 companion was installed
+and RE reloaded after the rider stopped navigation. AMS/ANCS/HFP and artwork
+recovered. Physical appearance of the redesigned call card remains to be checked
+on the next real incoming call; this styles the projected overlay, not the
+firmware's native call screen.

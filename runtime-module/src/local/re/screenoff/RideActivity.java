@@ -52,6 +52,7 @@ public final class RideActivity extends Activity {
         heading("App wallpaper and odometer");button("Personalise cockpit / wallpaper / odometer",()->startActivity(new Intent(this,AppearanceActivity.class)));
         heading("Navigation overlay");toggle("Show overlay", "overlay",true,null);toggle("Show Android battery / charging", "healthOverlay",false,null);
         button("Overlay colour",()->new AlertDialog.Builder(this).setItems(new String[]{"Charcoal","Navy","Forest"},(d,n)->p.edit().putInt("overlayColor",new int[]{0xEE101216,0xEE10243B,0xEE143027}[n]).apply()).show());
+        button("Tile transparency",()->new AlertDialog.Builder(this).setItems(new String[]{"Light glass","Balanced glass","High contrast"},(d,n)->p.edit().putInt("overlayOpacity",new int[]{112,156,205}[n]).apply()).show());
         button("Overlay position",()->new AlertDialog.Builder(this).setItems(new String[]{"Bottom left","Bottom right"},(d,n)->p.edit().putString("overlaySide",n==0?"left":"right").apply()).show());
         text("Changes apply to the projected navigation card. Native speedometer/clock wallpaper remains unchanged.");
         heading("Before you ride / offline preparation");

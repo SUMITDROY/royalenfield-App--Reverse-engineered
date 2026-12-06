@@ -236,3 +236,10 @@ without treating it as an exit press. Actual later button codes can cancel the
 stream. The trace contains only event types/lengths/codes, not Bluetooth payloads.
 Build and explicit receiver hook contracts passed. Installed/reloaded for a
 bounded physical retest; this is a hypothesis under test, not a verified exit fix.
+
+The 0.7.17 bounded retest logged WALLPAPER_ENTRY_ACK_SENT, followed by
+119 frames / 299 packets and clean timeout shutdown. No later joystick event
+appeared in the traced Wi-Fi/button/Bluetooth paths. The owner again reported
+buttons do not work. Entry acknowledgement is therefore insufficient and is not
+a verified fix. A known-working official navigation control session is required
+for a comparative setup trace; no additional guessed commands were sent.

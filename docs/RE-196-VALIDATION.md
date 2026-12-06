@@ -50,3 +50,12 @@ physical display confirmation remains pending. A projected map card still requir
 an active navigation encoder; the observed encoder was stopped during diagnosis.
 Protocol tests check length, TLV on/off values and fresh-buffer isolation. No
 telemetry/wallpaper functionality was added by this fix.
+
+The owner subsequently reported neither banner visible after the availability
+change. A follow-up local build (code 14, `0.7.4-media-test`) retries unchanged
+metadata at 10-second intervals to handle connection/screen transitions. A second
+bounded capture observed both `05/17=55` and `05/0D` metadata on the wire. This
+establishes outgoing forwarding only: native display remains unresolved. The
+reported iPhone playback state was paused, and navigation encoder state stopped;
+active-playback and map-overlay display still need physical testing. The previous
+availability change is therefore not recorded as a successful banner fix.

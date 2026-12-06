@@ -127,7 +127,7 @@ final class IPhoneDashHooks {
             if(!b.getBoolean("mediaReady")&&!sentMedia.isEmpty()&&service!=null){
                 XposedHelpers.callMethod(service,"A",new Object[]{null});sentMedia="";event("IPHONE_MEDIA_CLEAR_PACKET_SUBMITTED");
             }
-            if(b.getBoolean("mediaReady")&&!title.isEmpty()&&service!=null&&!key.equals(sentMedia)&&SystemClock.elapsedRealtime()-lastForward>1000){
+            if(b.getBoolean("mediaReady")&&!title.isEmpty()&&service!=null&&(!key.equals(sentMedia)||SystemClock.elapsedRealtime()-lastForward>10000)&&SystemClock.elapsedRealtime()-lastForward>1000){
                 MediaMetadata.Builder metadata=new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE,title)
                     .putString(MediaMetadata.METADATA_KEY_ARTIST,b.getString("artist",""))
                     .putString(MediaMetadata.METADATA_KEY_ALBUM,b.getString("album",""))

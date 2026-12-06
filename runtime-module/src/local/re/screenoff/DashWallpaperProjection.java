@@ -13,14 +13,14 @@ import de.robv.android.xposed.XC_MethodHook;
 
 /** Isolated, bounded idle projection. Never starts RE's shared encoder/queue. */
 final class DashWallpaperProjection {
-    private static volatile boolean running,cancel;private static volatile String phase="IDLE";private static volatile long progress;private static long consumed;
+    private static volatile boolean running,cancel;private static volatile String phase="IDLE";private static volatile long progress;private static long consumed;private static volatile long controlsArmedAt;
     static void installControls(Context context,ClassLoader loader){
         // Explicit RE-196 parser mapping: S receives a 09/00 joystick TLV.
         if(HookTargets.version!=196)return;
         XposedHelpers.findAndHookMethod("bluconnect.yfm",loader,"S",String.class,new XC_MethodHook(){
             @Override protected void beforeHookedMethod(MethodHookParam p){
                 String tlv=(String)p.args[0];
-                if(running&&tlv!=null&&tlv.matches("(?i)09000001[0-9a-f]{2}")){
+                if(running&&controlsArmedAt>0&&SystemClock.elapsedRealtime()>=controlsArmedAt&&tlv!=null&&tlv.matches("(?i)09000001[0-9a-f]{2}")){
                     cancel=true;event(context,"WALLPAPER_YIELD_TO_JOYSTICK");
                 }
                 // Never consume the event: RE still handles/acknowledges it.
@@ -30,7 +30,7 @@ final class DashWallpaperProjection {
     static synchronized void update(Context context,ClassLoader loader,Bundle state){
         long request=state.getLong("wallpaperUntil");
         if(running){if(request<=SystemClock.elapsedRealtime()||RuntimeHooks.navigationActive()||!state.getString("call","").isEmpty())cancel=true;return;}
-        if(request<=SystemClock.elapsedRealtime()||request==consumed)return;consumed=request;cancel=false;running=true;progress=SystemClock.elapsedRealtime();
+        if(request<=SystemClock.elapsedRealtime()||request==consumed)return;consumed=request;cancel=false;controlsArmedAt=0;running=true;progress=SystemClock.elapsedRealtime();
         Handler watchdog=new Handler(Looper.getMainLooper());watchdog.postDelayed(new Runnable(){public void run(){
             if(!running||consumed!=request)return;
             if(SystemClock.elapsedRealtime()-progress>15000){cancel=true;event(context,"WALLPAPER_WORKER_STALLED_AT_"+phase);return;}
@@ -66,19 +66,19 @@ final class DashWallpaperProjection {
                 if(tick-lastCheck>1000){lastCheck=tick;if(cm.getNetworkCapabilities(dash)==null||XposedHelpers.getObjectField(transport,"b")==null||XposedHelpers.callMethod(manager,HookTargets.device())!=XposedHelpers.getStaticObjectField(XposedHelpers.findClass(HookTargets.manager()+"$b",loader),HookTargets.dash())){reason="DISCONNECTED";break;}}
                 if(tick-lastReport>10000){lastReport=tick;event(c,"WALLPAPER_PROGRESS_FRAMES_"+frames+"_PACKETS_"+packets);}
                 control(transport,"0556000155");
-                for(byte[] packet:encoder.frame(image)){if(cancel||RuntimeHooks.navigationActive())break;socket.send(new DatagramPacket(packet,packet.length));packets++;}frames++;
+                for(byte[] packet:encoder.frame(image)){if(cancel||RuntimeHooks.navigationActive())break;socket.send(new DatagramPacket(packet,packet.length));packets++;}frames++;if(packets>0&&controlsArmedAt==0)controlsArmedAt=SystemClock.elapsedRealtime()+1000;
                 long pause=250-(SystemClock.elapsedRealtime()-tick);if(pause>0)Thread.sleep(pause);
             }
             if(RuntimeHooks.navigationActive())reason="NAVIGATION_TAKEOVER";else if(cancel)reason="CANCELLED";
             event(c,"WALLPAPER_"+reason+"_FRAMES_"+frames+"_PACKETS_"+packets);
-            if(packets==0)throw new IllegalStateException("NO_ENCODED_RTP_PACKETS");
+            if(packets==0&&!cancel&&!RuntimeHooks.navigationActive())throw new IllegalStateException("NO_ENCODED_RTP_PACKETS");
         }catch(Throwable error){Diagnostics.error("WALLPAPER_PROJECTION_FAILED",error);String detail=error.getMessage();if(detail!=null&&detail.matches("[A-Z_]{1,50}"))event(c,"WALLPAPER_FAILED_"+detail);event(c,"WALLPAPER_FAILED_"+error.getClass().getSimpleName().toUpperCase(java.util.Locale.US));
         }finally{
             // Do not send an off command over a newly started navigation session.
             if(opened&&!RuntimeHooks.navigationActive())try{control(transport,"05560001AA");control(transport,"06050001AA");}catch(Throwable e){Diagnostics.error("WALLPAPER_CONTROL_CLEANUP_FAILED",e);}
             if(socket!=null)socket.close();if(wake!=null&&wake.isHeld())wake.release();
             phase="CODEC_CLOSE";try{if(encoder!=null)encoder.close();}catch(Throwable error){Diagnostics.error("WALLPAPER_ENCODER_CLEANUP_FAILED",error);}
-            if(image!=null)image.recycle();running=false;event(c,"WALLPAPER_WORKER_FINISHED");
+            if(image!=null)image.recycle();controlsArmedAt=0;running=false;event(c,"WALLPAPER_WORKER_FINISHED");
         }
     }
 }

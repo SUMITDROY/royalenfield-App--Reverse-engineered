@@ -190,3 +190,12 @@ press may exit projection; a second may be necessary for the destination screen.
 This does not turn wallpaper into a native instrument background. The added
 parser signature passes the original APK contract check. Installed; RE restart
 and physical switching verification remain pending.
+
+### 0.7.14 wallpaper startup cancellation
+
+Two failed starts showed joystick dispatch during codec startup, before any video
+packet. The 0.7.13 exit hook cancelled both sessions and the empty-stream check
+misreported them as encoder failures. Exit controls now arm one second after the
+first encoded packets. Cancellation/navigation takeover with zero packets is not
+reported as an encoder failure. Build and RE-196 contract check passed; installed
+and reloaded while navigation was inactive. Physical startup/exit retest pending.

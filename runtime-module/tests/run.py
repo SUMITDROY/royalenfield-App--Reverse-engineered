@@ -7,3 +7,6 @@ java=java_bin()
 out=root/'output/bridge-protocol-tests';out.mkdir(parents=True,exist_ok=True)
 subprocess.run([str(java/'javac'),'-d',str(out),str(root/'runtime-module/src/local/re/screenoff/AppleProtocol.java'),str(root/'runtime-module/src/local/re/screenoff/CallActionGate.java'),str(root/'runtime-module/tests/AppleProtocolTest.java')],check=True)
 subprocess.run([str(java/'java'),'-cp',str(out),'local.re.screenoff.AppleProtocolTest'],check=True)
+
+subprocess.run([str(java/'javac'),'-d',str(out),str(root/'runtime-module/src/local/re/screenoff/DashMediaProtocol.java'),str(root/'runtime-module/tests/DashMediaProtocolTest.java')],check=True)
+subprocess.run([str(java/'java'),'-cp',str(out),'local.re.screenoff.DashMediaProtocolTest'],check=True)

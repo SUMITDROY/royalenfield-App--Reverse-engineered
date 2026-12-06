@@ -35,3 +35,18 @@ start of the session and must be granted through the app for live recording.
 Native bike wallpaper and validated fuel/RPM/ABS/odometer telemetry remain absent;
 this compatibility update does not implement those features. Private APK extracts,
 logs, captures, screenshots and test results stay under ignored local directories.
+
+## 0.7.3 media availability correction
+
+The owner reported missing music banners on native and map screens. The bridge
+received title/artist and invoked RE's metadata method, but it did not explicitly
+send the separate `05/17` music-availability flag used by official media-controller
+initialization. The forwarding path now publishes availability when an active
+bridge has media metadata, clears it when unavailable, and refreshes presence at
+10-second intervals while connected. It does not assert iPhone playback is active
+merely because metadata exists. This is distinct from native display confirmation.
+A bounded passive capture confirmed outgoing `05/17 = 55` after recovery of BLE;
+physical display confirmation remains pending. A projected map card still requires
+an active navigation encoder; the observed encoder was stopped during diagnosis.
+Protocol tests check length, TLV on/off values and fresh-buffer isolation. No
+telemetry/wallpaper functionality was added by this fix.

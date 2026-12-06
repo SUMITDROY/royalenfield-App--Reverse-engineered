@@ -16,7 +16,7 @@ final class IPhoneDashHooks {
     private static final Handler main=new Handler(Looper.getMainLooper());
     private static Handler worker;private static volatile Bundle state=Bundle.EMPTY;
     private static volatile Bitmap art,callerArt;private static long callerVersion=-1;private static volatile long lastPoll;
-    private static long artVersion=-1,lastError,lastForward;private static String sentCall="",sentMedia="";
+    private static long artVersion=-1,lastError,lastForward,lastMusicState;private static int sentMusicState=-1;private static String sentCall="",sentMedia="";
     private static WeakReference<Object> foreground=new WeakReference<>(null);
     private static boolean reportedOverlay;
     private static volatile boolean overlayDisabled;
@@ -102,7 +102,7 @@ final class IPhoneDashHooks {
         try {
             boolean dash=connected();Bundle link=new Bundle();link.putBoolean("connected",dash);
             if(worker!=null)worker.post(()->{try{context.getContentResolver().call(BridgeProvider.URI,"dashState",null,link);}catch(Exception ignored){}});
-            if(!dash){sentCall="";sentMedia="";return;}
+            if(!dash){sentCall="";sentMedia="";sentMusicState=-1;lastMusicState=0;return;}
             String call=b.getString("call",""),phase=b.getString("callPhase","");String callKey=call+"/"+phase;
             if(!callKey.equals(sentCall)){
                 Object calls=XposedHelpers.callStaticMethod(XposedHelpers.findClass(HookTargets.calls(),loader),"m");
@@ -113,6 +113,16 @@ final class IPhoneDashHooks {
                 sentCall=callKey;
             }
             String title=b.getString("title","");String key=title+"/"+b.getString("artist","")+"/"+b.getString("album","")+"/"+b.getLong("artVersion")+"/"+b.getBoolean("playing");
+            boolean musicAvailable=b.getBoolean("running")&&b.getBoolean("mediaReady")&&!title.isEmpty();
+            int musicState=musicAvailable?1:0;long musicNow=SystemClock.elapsedRealtime();
+            if(sentMusicState!=musicState||(musicAvailable&&musicNow-lastMusicState>10000)){
+                Object manager=XposedHelpers.callStaticMethod(XposedHelpers.findClass(HookTargets.manager(),loader),HookTargets.singleton());
+                Object transport=XposedHelpers.callMethod(manager,HookTargets.transport());
+                // Same 05/17 availability command used by RE's media-controller initialization.
+                byte[] packet=DashMediaProtocol.availability(musicAvailable);
+                XposedHelpers.callMethod(transport,"o",packet);sentMusicState=musicState;lastMusicState=musicNow;
+                event(musicAvailable?"IPHONE_MUSIC_AVAILABLE_SUBMITTED":"IPHONE_MUSIC_UNAVAILABLE_SUBMITTED");
+            }
             Object service=foreground.get();
             if(!b.getBoolean("mediaReady")&&!sentMedia.isEmpty()&&service!=null){
                 XposedHelpers.callMethod(service,"A",new Object[]{null});sentMedia="";event("IPHONE_MEDIA_CLEAR_PACKET_SUBMITTED");

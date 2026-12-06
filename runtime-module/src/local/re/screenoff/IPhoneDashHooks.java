@@ -18,7 +18,7 @@ final class IPhoneDashHooks {
     private static volatile Bitmap art,callerArt;private static long callerVersion=-1;private static volatile long lastPoll;
     private static long artVersion=-1,lastError,lastForward,lastMusicState;private static int sentMusicState=-1;private static String sentCall="",sentMedia="";
     private static WeakReference<Object> foreground=new WeakReference<>(null);
-    private static boolean reportedOverlay;
+    private static boolean reportedOverlay;private static long lastOverlayReport;
     private static volatile boolean overlayDisabled;
     private static volatile int selectedAction=0;private static volatile String actionToken="";
     private static final String SERVICE="com.royalenfield.reprime.ui.home.navigation.service.REForeGroundService";
@@ -89,8 +89,9 @@ final class IPhoneDashHooks {
             if(b.getLong("callerPhotoVersion")!=callerVersion){callerVersion=b.getLong("callerPhotoVersion");callerArt=null;
                 if(b.getBoolean("callerPhoto"))try(InputStream in=context.getContentResolver().openInputStream(Uri.withAppendedPath(BridgeProvider.URI,"caller"))){callerArt=BitmapFactory.decodeStream(in);}catch(java.io.FileNotFoundException ignored){}
             }
+            DashWallpaperProjection.update(context,loader,b);
             state=b;lastPoll=SystemClock.elapsedRealtime();main.post(()->forward(b));
-        }catch(Exception e){state=Bundle.EMPTY;art=null;lastPoll=0;error("IPHONE_BRIDGE_IPC_FAILED",e);}
+        }catch(Exception e){DashWallpaperProjection.update(context,loader,Bundle.EMPTY);state=Bundle.EMPTY;art=null;lastPoll=0;error("IPHONE_BRIDGE_IPC_FAILED",e);}
     }
     private static void event(String s){worker.post(()->{try{context.getContentResolver().call(BridgeProvider.URI,"event",s,null);}catch(Exception ignored){}});}
     private static void error(String s,Throwable e){long now=SystemClock.elapsedRealtime();if(now-lastError<15000)return;lastError=now;Diagnostics.error(s,e);event(s);}
@@ -149,7 +150,7 @@ final class IPhoneDashHooks {
         selectedAction=CallActionGate.selection(selectedAction,current.getString("positiveLabel",""),current.getString("negativeLabel",""));
         current.putInt("selectedAction",selectedAction);
         Bitmap copy=OverlayRenderer.render(source,current,current.getBoolean("callerPhoto")?callerArt:art);
-        if(copy!=source&&!reportedOverlay){reportedOverlay=true;event("IPHONE_OVERLAY_ENCODE_SUBMITTED");}
+        if(copy!=source&&(!reportedOverlay||SystemClock.elapsedRealtime()-lastOverlayReport>10000)){reportedOverlay=true;lastOverlayReport=SystemClock.elapsedRealtime();event("IPHONE_OVERLAY_ENCODE_SUBMITTED");Diagnostics.event(context,"MUSIC_OVERLAY_FRAME_"+source.getWidth()+"X"+source.getHeight());}
         return copy;
     }
 }

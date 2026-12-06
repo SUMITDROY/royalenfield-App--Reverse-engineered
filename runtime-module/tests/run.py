@@ -13,3 +13,6 @@ subprocess.run([str(java/'java'),'-cp',str(out),'local.re.screenoff.DashMediaPro
 
 subprocess.run([str(java/'javac'),'-d',str(out),str(root/'runtime-module/src/local/re/screenoff/ArtworkMatch.java'),str(root/'runtime-module/tests/ArtworkMatchTest.java')],check=True)
 subprocess.run([str(java/'java'),'-cp',str(out),'local.re.screenoff.ArtworkMatchTest'],check=True)
+
+subprocess.run([str(java/'javac'),'-d',str(out),str(root/'runtime-module/src/local/re/screenoff/DashVideoProtocol.java'),str(root/'runtime-module/tests/DashVideoProtocolTest.java')],check=True)
+subprocess.run([str(java/'java'),'-cp',str(out),'local.re.screenoff.DashVideoProtocolTest'],check=True)

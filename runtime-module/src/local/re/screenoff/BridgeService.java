@@ -415,7 +415,7 @@ public final class BridgeService extends Service {
     }
     @Override public void onDestroy(){
         disableHfp();
-        stopping=true;current=null;BridgeState.running=false;handler.removeCallbacksAndMessages(null);
+        stopping=true;current=null;BridgeState.running=false;BridgeState.wallpaperUntil=0;handler.removeCallbacksAndMessages(null);
         try{if(registered)unregisterReceiver(bonds);if(advertiser!=null)advertiser.stopAdvertising(adCallback);if(server!=null)server.close();if(gatt!=null){gatt.disconnect();gatt.close();}}catch(Exception e){BridgeState.log("BRIDGE_STOP_FAILED",e);}
         BridgeState.disconnected();if(artwork!=null)artwork.close();if(session!=null){session.setActive(false);session.release();session=null;}
         BridgeState.status("Stopped");super.onDestroy();

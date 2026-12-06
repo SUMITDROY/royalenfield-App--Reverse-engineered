@@ -52,9 +52,9 @@ public final class BridgeProvider extends ContentProvider {
         return Bundle.EMPTY;
     }
     @Override public ParcelFileDescriptor openFile(Uri uri,String mode)throws FileNotFoundException {
-        authorize();if(!"r".equals(mode)||!("/art".equals(uri.getPath())||"/caller".equals(uri.getPath())))throw new FileNotFoundException();
+        authorize();if(!"r".equals(mode)||!("/art".equals(uri.getPath())||"/caller".equals(uri.getPath())||"/wallpaper".equals(uri.getPath())))throw new FileNotFoundException();
         if("/caller".equals(uri.getPath())&&getContext().getSharedPreferences("bridge",0).getBoolean("privacy",false))throw new FileNotFoundException();
-        return ParcelFileDescriptor.open(new File(getContext().getFilesDir(),("/caller".equals(uri.getPath())?"caller.png":"cover.png")),ParcelFileDescriptor.MODE_READ_ONLY);
+        return ParcelFileDescriptor.open(new File(getContext().getFilesDir(),("/wallpaper".equals(uri.getPath())?"dashboard-wallpaper.png":"/caller".equals(uri.getPath())?"caller.png":"cover.png")),ParcelFileDescriptor.MODE_READ_ONLY);
     }
     @Override public Cursor query(Uri u,String[] p,String s,String[] a,String o){authorize();return null;}
     @Override public String getType(Uri u){authorize();return "image/png";}

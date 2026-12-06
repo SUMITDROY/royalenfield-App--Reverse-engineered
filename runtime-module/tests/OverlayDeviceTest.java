@@ -19,6 +19,12 @@ public final class OverlayDeviceTest extends Instrumentation {
             check(map.getPixel(300,235)==Color.BLUE,"Original frame was modified");
             check(rendered.getPixel(10,10)==Color.BLUE,"Map outside card changed");
             check(rendered.getPixel(310,240)==Color.RED,"Cover wasn't drawn");
+            state.putBoolean("playing",true);
+            Bitmap playing=OverlayRenderer.render(map,state,cover);
+            check(playing.getPixel(10,10)==Color.BLUE,"Playback tile must leave map outside its bounds intact");
+            state.putBoolean("overlayLeft",true);Bitmap left=OverlayRenderer.render(map,state,cover);
+            check(left.getPixel(20,240)==Color.RED,"Left-side cover missing");
+            state.putBoolean("overlayLeft",false);
             state.putString("call","Caller");Bitmap call=OverlayRenderer.render(map,state,cover);
             check(call.getPixel(310,240)!=Color.RED,"Call should take precedence over cover");
             Bitmap small=Bitmap.createBitmap(100,100,Bitmap.Config.ARGB_8888);

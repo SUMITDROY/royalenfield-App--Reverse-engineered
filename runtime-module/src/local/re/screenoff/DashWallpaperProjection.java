@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: Apache-2.0
+// Dash interoperability reference: cotton1234/tripper a33d83085d3585d20473823ed5d5c88f74cd0d83.
+// Java implementation for this project; see THIRD_PARTY_NOTICES.md.
+package local.re.screenoff;
+import android.content.Context;
+import android.graphics.*;
+import android.net.*;
+import android.os.*;
+import java.io.InputStream;
+import java.net.*;
+import de.robv.android.xposed.XposedHelpers;
+
+/** Isolated, bounded idle projection. Never starts RE's shared encoder/queue. */
+final class DashWallpaperProjection {
+    private static volatile boolean running,cancel;private static volatile String phase="IDLE";private static volatile long progress;private static long consumed;
+    static synchronized void update(Context context,ClassLoader loader,Bundle state){
+        long request=state.getLong("wallpaperUntil");
+        if(running){if(request<=SystemClock.elapsedRealtime()||RuntimeHooks.navigationActive())cancel=true;return;}
+        if(request<=SystemClock.elapsedRealtime()||request==consumed)return;consumed=request;cancel=false;running=true;progress=SystemClock.elapsedRealtime();
+        Handler watchdog=new Handler(Looper.getMainLooper());watchdog.postDelayed(new Runnable(){public void run(){
+            if(!running||consumed!=request)return;
+            if(SystemClock.elapsedRealtime()-progress>15000){cancel=true;event(context,"WALLPAPER_WORKER_STALLED_AT_"+phase);return;}
+            watchdog.postDelayed(this,5000);
+        }},5000);
+        Thread thread=new Thread(()->run(context,loader,request),"DashWallpaperTest");thread.setDaemon(true);thread.start();
+    }
+    private static void event(Context c,String name){try{c.getContentResolver().call(BridgeProvider.URI,"event",name,null);}catch(Exception ignored){}}
+    private static void control(Object transport,String suffix){String hex="0016000200000000020100054B31472000"+suffix;byte[] bytes=new byte[hex.length()/2];for(int i=0;i<bytes.length;i++)bytes[i]=(byte)Integer.parseInt(hex.substring(i*2,i*2+2),16);XposedHelpers.callMethod(transport,"o",bytes);}
+    private static void run(Context c,ClassLoader loader,long until){
+        DashWallpaperEncoder encoder=null;Bitmap image=null;DatagramSocket socket=null;Object transport=null;boolean opened=false;PowerManager.WakeLock wake=null;int frames=0,packets=0;String reason="TIMEOUT";
+        try{
+            phase="VALIDATING";
+            if(RuntimeHooks.navigationActive())throw new IllegalStateException("NAVIGATION_ACTIVE");
+            Object manager=XposedHelpers.callStaticMethod(XposedHelpers.findClass(HookTargets.manager(),loader),HookTargets.singleton());
+            if(XposedHelpers.callMethod(manager,HookTargets.device())!=XposedHelpers.getStaticObjectField(XposedHelpers.findClass(HookTargets.manager()+"$b",loader),HookTargets.dash()))throw new IllegalStateException("DASH_NOT_SELECTED");
+            transport=XposedHelpers.callMethod(manager,HookTargets.transport());if(transport==null||XposedHelpers.getObjectField(transport,"b")==null)throw new IllegalStateException("DASH_TRANSPORT_MISSING");
+            ConnectivityManager cm=(ConnectivityManager)c.getSystemService(Context.CONNECTIVITY_SERVICE);Network dash=null;
+            for(Network n:cm.getAllNetworks()){NetworkCapabilities caps=cm.getNetworkCapabilities(n);LinkProperties links=cm.getLinkProperties(n);if(caps==null||links==null||!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI))continue;
+                for(LinkAddress a:links.getLinkAddresses())if(a.getAddress().getHostAddress().startsWith("192.168.1."))dash=n;
+            }
+            if(dash==null)throw new IllegalStateException("DASH_WIFI_NETWORK_MISSING");
+            try(InputStream in=c.getContentResolver().openInputStream(Uri.withAppendedPath(BridgeProvider.URI,"wallpaper"))){image=BitmapFactory.decodeStream(in);}if(image==null)throw new IllegalStateException("WALLPAPER_IMAGE_MISSING");
+            socket=new DatagramSocket();dash.bindSocket(socket);socket.connect(InetAddress.getByName("192.168.1.1"),5000);
+            phase="CODEC_START";encoder=new DashWallpaperEncoder();encoder.start();
+            wake=((PowerManager)c.getSystemService(Context.POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"tripper:wallpaper-test");wake.acquire(Math.max(1000,Math.min(until-SystemClock.elapsedRealtime()+5000,8*60*60*1000L+5000)));
+            control(transport,"0556000155");opened=true;Thread.sleep(60);control(transport,"0605000155");Thread.sleep(40);
+            event(c,"WALLPAPER_ENCODER_READY_DISPLAY_UNVERIFIED");
+            long deadline=Math.min(until,SystemClock.elapsedRealtime()+8*60*60*1000L);long lastCheck=0,lastReport=SystemClock.elapsedRealtime();
+            phase="STREAMING";
+            while(!cancel&&!RuntimeHooks.navigationActive()&&SystemClock.elapsedRealtime()<deadline){
+                long tick=SystemClock.elapsedRealtime();progress=tick;
+                if(tick-lastCheck>1000){lastCheck=tick;if(cm.getNetworkCapabilities(dash)==null||XposedHelpers.getObjectField(transport,"b")==null||XposedHelpers.callMethod(manager,HookTargets.device())!=XposedHelpers.getStaticObjectField(XposedHelpers.findClass(HookTargets.manager()+"$b",loader),HookTargets.dash())){reason="DISCONNECTED";break;}}
+                if(tick-lastReport>10000){lastReport=tick;event(c,"WALLPAPER_PROGRESS_FRAMES_"+frames+"_PACKETS_"+packets);}
+                control(transport,"0556000155");
+                for(byte[] packet:encoder.frame(image)){if(cancel||RuntimeHooks.navigationActive())break;socket.send(new DatagramPacket(packet,packet.length));packets++;}frames++;
+                long pause=250-(SystemClock.elapsedRealtime()-tick);if(pause>0)Thread.sleep(pause);
+            }
+            if(RuntimeHooks.navigationActive())reason="NAVIGATION_TAKEOVER";else if(cancel)reason="CANCELLED";
+            event(c,"WALLPAPER_"+reason+"_FRAMES_"+frames+"_PACKETS_"+packets);
+            if(packets==0)throw new IllegalStateException("NO_ENCODED_RTP_PACKETS");
+        }catch(Throwable error){Diagnostics.error("WALLPAPER_PROJECTION_FAILED",error);String detail=error.getMessage();if(detail!=null&&detail.matches("[A-Z_]{1,50}"))event(c,"WALLPAPER_FAILED_"+detail);event(c,"WALLPAPER_FAILED_"+error.getClass().getSimpleName().toUpperCase(java.util.Locale.US));
+        }finally{
+            // Do not send an off command over a newly started navigation session.
+            if(opened&&!RuntimeHooks.navigationActive())try{control(transport,"05560001AA");control(transport,"06050001AA");}catch(Throwable e){Diagnostics.error("WALLPAPER_CONTROL_CLEANUP_FAILED",e);}
+            if(socket!=null)socket.close();if(wake!=null&&wake.isHeld())wake.release();
+            phase="CODEC_CLOSE";try{if(encoder!=null)encoder.close();}catch(Throwable error){Diagnostics.error("WALLPAPER_ENCODER_CLEANUP_FAILED",error);}
+            if(image!=null)image.recycle();running=false;event(c,"WALLPAPER_WORKER_FINISHED");
+        }
+    }
+}

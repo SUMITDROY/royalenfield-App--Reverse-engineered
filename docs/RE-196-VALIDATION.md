@@ -85,3 +85,26 @@ logged `ARTWORK_CATALOG_MATCH_READY`, followed by RE hook
 `IPHONE_ARTWORK_IPC_LOADED`. The Dash transport was disconnected at that moment;
 physical cover display must still be confirmed after reconnect. No user-selected
 image or private phone data is included in the repository.
+
+### 0.7.6 navigation music tile
+
+The rider confirmed that cover art appeared with 0.7.5. Version 0.7.6 retains that delivery path and adds explicit Now Playing/Paused status to the compact navigation tile, alongside cover art, title and artist. Left/right placement and call priority remain supported. The on-device renderer test passed, including original-frame preservation, left placement and call priority. Installed on the connected phone; the RE process must reload the module before the updated tile is visible. Physical Dash rendering remains pending.
+
+Fullscreen artwork on the native Music screen is not implemented. The inspected RE 196 formatter sends album art through the existing native image channel; no verified size/layout command or reliable Music-screen selection event has been established. The failed idle projection experiment must not be represented as a working fullscreen mode.
+
+
+### 0.7.8 wallpaper and bridge recovery
+
+A real 30-second idle projection test displayed the selected photo on the rider's
+Dash (owner response: “Photo appears”). The independent encoder logged 117 input
+frames / 232 RTP packets and completed shutdown without stalling the bridge.
+The device AVC/RTP test and JVM packetization tests passed. The compact renderer
+test passed on the phone again. The enabled bridge restarted automatically after
+package replacement, restored RE provider visibility, reconnected AMS/ANCS/HFP,
+and loaded artwork. The actual navigation RTP stream was decoded privately and contained the tile.
+After moving the saved overlay setting from left to right through the UI, the
+owner confirmed “Visible on the right” on the physical bike display.
+
+Normal wallpaper start/stop controls use that stream with an eight-hour cap,
+connection checks and navigation takeover. They do not modify instrument firmware
+or auto-resume a stopped session. Extended-duration testing remains pending.

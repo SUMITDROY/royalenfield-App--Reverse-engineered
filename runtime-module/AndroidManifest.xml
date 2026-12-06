@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.re.screenoff.module" android:versionCode="15" android:versionName="0.7.5-artwork">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.re.screenoff.module" android:versionCode="18" android:versionName="0.7.8-wallpaper">
   <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="35"/>
   <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
   <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE"/>
@@ -26,7 +26,7 @@
     <service android:name="local.re.screenoff.BridgeService" android:exported="false" android:foregroundServiceType="connectedDevice"/>
     <provider android:name="local.re.screenoff.BridgeProvider" android:authorities="local.re.screenoff.module.bridge" android:exported="true" android:grantUriPermissions="true"/>
     <receiver android:name="local.re.screenoff.BridgeBootReceiver" android:exported="false">
-      <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/></intent-filter>
+      <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter>
     </receiver>
     <meta-data android:name="xposedmodule" android:value="true"/>
     <meta-data android:name="xposeddescription" android:value="Screen-off navigation for RE 193/195; iPhone media and experimental rooted HFP calls. Android-15 Bluetooth compatibility hook and local logs."/>

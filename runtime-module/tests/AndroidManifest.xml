@@ -7,4 +7,5 @@
   <instrumentation android:name="local.re.screenoff.RideToolsDeviceTest" android:targetPackage="local.re.screenoff.overlaytest"/>
   <instrumentation android:name="local.re.screenoff.AppearanceDeviceTest" android:targetPackage="local.re.screenoff.overlaytest"/>
   <instrumentation android:name="local.re.screenoff.ArtworkDeviceTest" android:targetPackage="local.re.screenoff.overlaytest"/>
+<instrumentation android:name="local.re.screenoff.WallpaperEncoderDeviceTest" android:targetPackage="local.re.screenoff.overlaytest"/>
 </manifest>

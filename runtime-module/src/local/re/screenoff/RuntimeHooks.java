@@ -15,6 +15,7 @@ public final class RuntimeHooks implements IXposedHookLoadPackage {
     private static final String NAV="com.royalenfield.reprime.ui.home.navigation.fragment.NavigationFragment";
     private static Context context;
     private static volatile boolean active;
+    static boolean navigationActive(){return active;}
     private static boolean ready;
     private static Throwable setupError;
     private static ClassLoader loader;

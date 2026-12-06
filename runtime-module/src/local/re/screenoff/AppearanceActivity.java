@@ -14,17 +14,27 @@ public final class AppearanceActivity extends Activity {
     @Override public void onCreate(Bundle b){super.onCreate(b);HudTheme.window(this);
         ScrollView scroll=new ScrollView(this);LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(24,24,24,32);scroll.addView(box);setContentView(scroll);
         scroll.setOnApplyWindowInsetsListener((v,i)->{Insets bars=i.getInsets(WindowInsets.Type.systemBars());scroll.setPadding(bars.left,bars.top,bars.right,bars.bottom);return i;});scroll.requestApplyInsets();
-        box.addView(HudTheme.label(this,"PERSONALISE  /  ANDROID APP ONLY",11,HudTheme.CYAN));box.addView(HudTheme.label(this,"Your cockpit",30,HudTheme.TEXT));
-        TextView help=HudTheme.label(this,"Wallpaper and odometer styling for this app. The bike’s native instruments are unchanged.",14,HudTheme.MUTED);help.setPadding(0,20,0,20);box.addView(help);
+        box.addView(HudTheme.label(this,"PERSONALISE  /  APP + DASH TEST",11,HudTheme.CYAN));box.addView(HudTheme.label(this,"Your cockpit",30,HudTheme.TEXT));
+        TextView help=HudTheme.label(this,"Style this app, or stream a saved photo to the Dash while navigation is stopped. The bike’s native instruments are unchanged.",14,HudTheme.MUTED);help.setPadding(0,20,0,20);box.addView(help);
         preview=new DashboardAppearance.Odometer(this);box.addView(preview,new LinearLayout.LayoutParams(-1,HudTheme.dp(this,184)));status=HudTheme.label(this,"",13,HudTheme.MUTED);box.addView(status);
         button(box,"Choose wallpaper from photos",()->{if(importing)return;startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE),301);});
         button(box,"Built-in wallpaper",()->new AlertDialog.Builder(this).setTitle("Background").setItems(new String[]{"Cyan technical grid","Ember technical grid","Plain dark"},(d,n)->{DashboardAppearance.prefs(this).edit().putString("wallpaper",new String[]{"grid","ember","plain"}[n]).apply();refresh();}).show());
         button(box,"Remove saved photo wallpaper",()->{new File(getFilesDir(),"dashboard-wallpaper.png").delete();DashboardAppearance.prefs(this).edit().putString("wallpaper","grid").apply();refresh();});
+        button(box,"Show wallpaper on Dash",()->requestWallpaper(8*60*60*1000L));
+        button(box,"Test wallpaper on Dash (30 seconds)",()->{
+            if(!new File(getFilesDir(),"dashboard-wallpaper.png").isFile()){Toast.makeText(this,"Choose a photo wallpaper first",Toast.LENGTH_LONG).show();return;}
+            new AlertDialog.Builder(this).setTitle("Stationary Dash projection test").setMessage("Stop navigation and keep the bike stationary. This streams your photo for 30 seconds; it does not change native instrument firmware. Check the bike display and report the result. Stream failures are saved in diagnostics.").setNegativeButton("Cancel",null).setPositiveButton("Start test",(d,n)->{BridgeState.wallpaperUntil=SystemClock.elapsedRealtime()+30000;BridgeState.log("WALLPAPER_TEST_REQUESTED",null);Toast.makeText(this,"Test requested; Royal Enfield must be running and connected",Toast.LENGTH_LONG).show();}).show();
+        });
+        button(box,"Stop Dash wallpaper",()->{BridgeState.wallpaperUntil=0;BridgeState.log("WALLPAPER_TEST_CANCEL_REQUESTED",null);});
         button(box,"Set manual odometer (km)",this::editOdometer);
         button(box,"Odometer design",()->new AlertDialog.Builder(this).setTitle("Display design").setItems(new String[]{"Digital","Arc","Minimal"},(d,n)->{DashboardAppearance.prefs(this).edit().putString("odoStyle",new String[]{"digital","arc","minimal"}[n]).apply();refresh();}).show());
         button(box,"Odometer accent",()->new AlertDialog.Builder(this).setTitle("Accent colour").setItems(new String[]{"Cyan","Amber","Crimson"},(d,n)->{DashboardAppearance.prefs(this).edit().putInt("odoAccent",new int[]{HudTheme.CYAN,0xFFFFCA69,0xFFFF7E83}[n]).apply();refresh();}).show());
         button(box,"Display units",()->new AlertDialog.Builder(this).setTitle("Display units (stored reading stays in km)").setItems(new String[]{"Kilometres","Miles"},(d,n)->{DashboardAppearance.prefs(this).edit().putString("odoUnit",n==0?"km":"mi").apply();refresh();}).show());
         button(box,"Back to command centre",()->{startActivity(new Intent(this,BridgeActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));finish();});HudTheme.decorate(box);refresh();
+    }
+    private void requestWallpaper(long duration){
+        if(!new File(getFilesDir(),"dashboard-wallpaper.png").isFile()){Toast.makeText(this,"Choose a photo wallpaper first",Toast.LENGTH_LONG).show();return;}
+        new AlertDialog.Builder(this).setTitle("Dash photo projection").setMessage("Start while stationary with navigation stopped. Your photo is streamed from this phone. It stops when navigation starts, the Dash disconnects, you press Stop, or after 8 hours. It does not change native instrument firmware.").setNegativeButton("Cancel",null).setPositiveButton("Show wallpaper",(d,n)->{BridgeState.wallpaperUntil=SystemClock.elapsedRealtime()+duration;BridgeState.log("WALLPAPER_SHOW_REQUESTED",null);Toast.makeText(this,"Wallpaper requested; keep Royal Enfield connected",Toast.LENGTH_LONG).show();}).show();
     }
     private void button(LinearLayout box,String name,Runnable action){Button b=new Button(this);b.setText(name);b.setOnClickListener(v->action.run());box.addView(b);}
     private void refresh(){DashboardAppearance.apply(this);preview.invalidate();preview.setContentDescription("Manual odometer "+DashboardAppearance.reading(this)+" "+DashboardAppearance.prefs(this).getString("odoUnit","km")+". User entered, not live bike data.");status.setText("Saved on this phone • wallpaper: "+DashboardAppearance.prefs(this).getString("wallpaper","grid"));}

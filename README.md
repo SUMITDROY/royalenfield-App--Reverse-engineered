@@ -12,10 +12,25 @@ private signing keys are included in this repository.
 
 ## Royal Enfield update compatibility
 
-Companion `0.7.2-re196` adds explicit support for official RE version code 196
-(`10.1.27(06)`), alongside 193/195. Hook loading and isolated tests passed on the
-connected phone; live navigation is pending the official app’s requested sign-in.
-See [validation status](docs/RE-196-VALIDATION.md). Unknown versions stay disabled.
+Companion `0.7.8-wallpaper` supports official RE version code 196
+(`10.1.27(06)`), alongside 193/195. Unknown versions stay disabled.
+See [validation status](docs/RE-196-VALIDATION.md).
+
+## Dash photo projection and navigation music tile (0.7.8)
+
+The owner confirmed that a saved photo appeared on the Guerrilla 450 Tripper Dash
+in a 30-second streaming test. Open **Personalise cockpit**, choose a photo, then
+**Show wallpaper on Dash** while stationary with navigation stopped. The phone
+must remain connected: this is projected video, not a persistent native
+speedometer wallpaper. Stop it with **Stop Dash wallpaper**; it also stops when
+navigation starts or the connection is lost, with an eight-hour session limit.
+Long-duration and automatic handover validation remain pending.
+
+The compact navigation card shows artwork, song, artist and playing/paused state.
+The owner confirmed it visible on the physical Dash with bottom-right placement.
+It follows the overlay enable/side settings and gives calls priority. Version
+0.7.8 also restores bridge/provider access automatically after an enabled
+companion is updated. See [hardware evidence](docs/DASH-HARDWARE-STATUS.md).
 
 ## App appearance (0.7)
 
@@ -55,7 +70,7 @@ This is a version-pinned prototype, not universal Android support.
   pending. Do not assume simultaneous headset controls are solved.
 - Cover art: optional exact artist/title matching against Apple's catalog;
   downloaded artwork is not an image supplied by the iPhone. End-to-end artwork
-  delivery is not fully verified.
+  delivery was confirmed by the owner on the tested Dash.
 - Custom native speedometer/clock wallpaper, photos fetched directly from iPhone, iPhone video
   streaming and arbitrary outbound dialing are **not implemented**.
 

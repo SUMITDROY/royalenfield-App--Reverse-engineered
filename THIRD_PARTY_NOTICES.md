@@ -20,3 +20,13 @@
 The root MIT license covers project-authored code, not third-party products or
 user-supplied artifacts. The historical analysis tooling requires your own lawful
 copies of application artifacts; those artifacts are not licensed by this repo.
+
+- **cotton1234/tripper** (OpenDash-derived protocol reference),
+  https://github.com/cotton1234/tripper at
+  `a33d83085d3585d20473823ed5d5c88f74cd0d83`, Apache-2.0.
+  The Java wallpaper encoder/framing/control implementation was developed against
+  its documented Dash projection timing and H.264/RTP interoperability behavior.
+  These new Java files are Apache-2.0: `DashWallpaperEncoder.java`,
+  `DashVideoProtocol.java`, `DashWallpaperProjection.java`. See
+  `licenses/tripper-reference-Apache-2.0.txt`. The reference's full application,
+  third-party map SDKs and media assets are not redistributed.

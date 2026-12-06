@@ -221,3 +221,18 @@ Thus an Android callback hook alone is not established as a solution. The stream
 was stopped. A draft alternate receiver hook was not installed and was discarded.
 Projection-mode control negotiation/other transport paths require investigation;
 the joystick exit feature must be treated as non-working on this tested session.
+
+### 0.7.17 entry acknowledgement investigation
+
+Version 0.7.16 traced the actual RE-196 `xfm.k` UDP receiver, `yfm.Q`
+button dispatch and Bluetooth `ck1.m` packet shapes. During the bounded test,
+09/00 code 0x0B arrived at startup on both raw UDP and parsed paths. No later
+button event was recorded; the owner reported wallpaper remained. The worker
+expired after 30 seconds and closed cleanly.
+
+The official NavigationRootFragment.J0 handler sends 06/80/0B for that entry event.
+Version 0.7.17 now explicitly acknowledges it once through the existing transport,
+without treating it as an exit press. Actual later button codes can cancel the
+stream. The trace contains only event types/lengths/codes, not Bluetooth payloads.
+Build and explicit receiver hook contracts passed. Installed/reloaded for a
+bounded physical retest; this is a hypothesis under test, not a verified exit fix.

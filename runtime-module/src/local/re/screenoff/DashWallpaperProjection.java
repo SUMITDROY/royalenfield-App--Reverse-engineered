@@ -13,26 +13,47 @@ import de.robv.android.xposed.XC_MethodHook;
 
 /** Isolated, bounded idle projection. Never starts RE's shared encoder/queue. */
 final class DashWallpaperProjection {
-    private static volatile boolean running,cancel;private static volatile String phase="IDLE";private static volatile long progress;private static long consumed;private static volatile long controlsArmedAt;
+    private static volatile boolean running,cancel;private static volatile String phase="IDLE";private static volatile long progress;private static long consumed;private static volatile long controlsArmedAt;private static volatile Object activeTransport;private static volatile boolean entryAcknowledged;
     static void installControls(Context context,ClassLoader loader){
-        XposedHelpers.findAndHookMethod(DatagramSocket.class,"receive",DatagramPacket.class,new XC_MethodHook(){
-            @Override protected void afterHookedMethod(MethodHookParam p){
-                if(p.hasThrowable()||!running||controlsArmedAt==0||SystemClock.elapsedRealtime()<controlsArmedAt)return;
-                DatagramPacket packet=(DatagramPacket)p.args[0];
-                if(packet.getAddress()==null||!"192.168.1.1".equals(packet.getAddress().getHostAddress()))return;
-                byte[] data=packet.getData();int start=packet.getOffset(),end=start+packet.getLength();
-                // Dash-to-phone control packets have an eight-byte envelope.
-                for(int i=start+8;i+4<=end;){int type=data[i]&255,sub=data[i+1]&255,length=((data[i+2]&255)<<8)|(data[i+3]&255);i+=4;if(length>end-i)return;
-                    if(type==9&&sub==0&&length==1){cancel=true;event(context,"WALLPAPER_YIELD_TO_CONTROL_PACKET");return;}i+=length;
-                }
-                // Observe only; the original receive buffer and RE dispatch stay intact.
+        if(HookTargets.version!=196)return;
+        XposedHelpers.findAndHookMethod("bluconnect.xfm",loader,"k",DatagramPacket.class,new XC_MethodHook(){
+            @Override protected void beforeHookedMethod(MethodHookParam p){
+                if(!running)return;DatagramPacket packet=(DatagramPacket)p.args[0];
+                if(packet.getAddress()!=null&&"192.168.1.1".equals(packet.getAddress().getHostAddress()))inspectControl(context,packet.getData(),packet.getOffset()+8,packet.getOffset()+packet.getLength());
             }
         });
+        XposedHelpers.findAndHookMethod("bluconnect.yfm",loader,"Q",String.class,new XC_MethodHook(){
+            @Override protected void beforeHookedMethod(MethodHookParam p){
+                if(!running)return;String tlv=(String)p.args[0];
+                if(tlv!=null&&tlv.matches("(?i)09000001[0-9a-f]{2}"))button(context,"PARSED",Integer.parseInt(tlv.substring(8),16));
+            }
+        });
+        XposedHelpers.findAndHookMethod("bluconnect.ck1",loader,"m",byte[].class,new XC_MethodHook(){
+            @Override protected void beforeHookedMethod(MethodHookParam p){
+                if(!running)return;byte[] data=(byte[])p.args[0];
+                // Record only packet shape, never raw Bluetooth data/contact content.
+                if(data!=null&&data.length>0)event(context,"WALLPAPER_BLE_RX_TYPE_"+(data[0]&255)+"_LEN_"+data.length);
+            }
+        });
+    }
+    private static void inspectControl(Context context,byte[] data,int start,int end){
+        for(int i=start;i+4<=end;){int type=data[i]&255,sub=data[i+1]&255,length=((data[i+2]&255)<<8)|(data[i+3]&255);i+=4;if(length>end-i)return;
+            if(type==9){event(context,"WALLPAPER_UDP_EVENT_SUB_"+sub+"_LEN_"+length);if(sub==0&&length==1)button(context,"UDP",data[i]&255);}i+=length;
+        }
+    }
+    private static void button(Context context,String path,int code){
+        event(context,"WALLPAPER_BUTTON_"+path+"_CODE_"+code);
+        if(code==0x0B){
+            Object transport=activeTransport;
+            if(transport!=null&&!entryAcknowledged){entryAcknowledged=true;try{control(transport,"068000010B");event(context,"WALLPAPER_ENTRY_ACK_SENT");}catch(Throwable error){entryAcknowledged=false;Diagnostics.error("WALLPAPER_ENTRY_ACK_FAILED",error);}}
+            return;
+        }
+        if(controlsArmedAt>0&&SystemClock.elapsedRealtime()>=controlsArmedAt){cancel=true;event(context,"WALLPAPER_YIELD_TO_BUTTON");}
     }
     static synchronized void update(Context context,ClassLoader loader,Bundle state){
         long request=state.getLong("wallpaperUntil");
         if(running){if(request<=SystemClock.elapsedRealtime()||RuntimeHooks.navigationActive()||!state.getString("call","").isEmpty())cancel=true;return;}
-        if(request<=SystemClock.elapsedRealtime()||request==consumed)return;consumed=request;cancel=false;controlsArmedAt=0;running=true;progress=SystemClock.elapsedRealtime();
+        if(request<=SystemClock.elapsedRealtime()||request==consumed)return;consumed=request;entryAcknowledged=false;cancel=false;controlsArmedAt=0;running=true;progress=SystemClock.elapsedRealtime();
         Handler watchdog=new Handler(Looper.getMainLooper());watchdog.postDelayed(new Runnable(){public void run(){
             if(!running||consumed!=request)return;
             if(SystemClock.elapsedRealtime()-progress>15000){cancel=true;event(context,"WALLPAPER_WORKER_STALLED_AT_"+phase);return;}
@@ -49,7 +70,7 @@ final class DashWallpaperProjection {
             if(RuntimeHooks.navigationActive())throw new IllegalStateException("NAVIGATION_ACTIVE");
             Object manager=XposedHelpers.callStaticMethod(XposedHelpers.findClass(HookTargets.manager(),loader),HookTargets.singleton());
             if(XposedHelpers.callMethod(manager,HookTargets.device())!=XposedHelpers.getStaticObjectField(XposedHelpers.findClass(HookTargets.manager()+"$b",loader),HookTargets.dash()))throw new IllegalStateException("DASH_NOT_SELECTED");
-            transport=XposedHelpers.callMethod(manager,HookTargets.transport());if(transport==null||XposedHelpers.getObjectField(transport,"b")==null)throw new IllegalStateException("DASH_TRANSPORT_MISSING");
+            transport=XposedHelpers.callMethod(manager,HookTargets.transport());activeTransport=transport;if(transport==null||XposedHelpers.getObjectField(transport,"b")==null)throw new IllegalStateException("DASH_TRANSPORT_MISSING");
             ConnectivityManager cm=(ConnectivityManager)c.getSystemService(Context.CONNECTIVITY_SERVICE);Network dash=null;
             for(Network n:cm.getAllNetworks()){NetworkCapabilities caps=cm.getNetworkCapabilities(n);LinkProperties links=cm.getLinkProperties(n);if(caps==null||links==null||!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI))continue;
                 for(LinkAddress a:links.getLinkAddresses())if(a.getAddress().getHostAddress().startsWith("192.168.1."))dash=n;
@@ -80,7 +101,7 @@ final class DashWallpaperProjection {
             if(opened&&!RuntimeHooks.navigationActive())try{control(transport,"05560001AA");control(transport,"06050001AA");}catch(Throwable e){Diagnostics.error("WALLPAPER_CONTROL_CLEANUP_FAILED",e);}
             if(socket!=null)socket.close();if(wake!=null&&wake.isHeld())wake.release();
             phase="CODEC_CLOSE";try{if(encoder!=null)encoder.close();}catch(Throwable error){Diagnostics.error("WALLPAPER_ENCODER_CLEANUP_FAILED",error);}
-            if(image!=null)image.recycle();controlsArmedAt=0;running=false;event(c,"WALLPAPER_WORKER_FINISHED");
+            if(image!=null)image.recycle();controlsArmedAt=0;activeTransport=null;running=false;event(c,"WALLPAPER_WORKER_FINISHED");
         }
     }
 }

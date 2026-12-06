@@ -148,3 +148,43 @@ owner's firmware.
 Public references:
 - https://github.com/cotton1234/tripper/blob/a33d83085d3585d20473823ed5d5c88f74cd0d83/TODO.md
 - https://github.com/subtlesayak/open-dash/blob/main/README.md
+
+## Read-only firmware research — 6 December 2026
+
+No firmware was flashed, uploaded to the Dash, or installed. No matching vendor
+firmware image was obtained, so no binary-level diagnosis is claimed.
+
+The highest clearly identified version found in the selected public sources was
+13.10, reported as a compatibility-tested version by REau. That is a community
+compatibility statement, not an official latest-version declaration, nor proof
+that it applies to this Guerrilla hardware/region. The older reference tested
+11.63. Do not conflate phone app 10.1.x versions with Dash firmware.
+
+Royal Enfield's public app FAQ links to its firmware-update tutorial, but the
+reviewed page does not publish an authoritative latest-version matrix or binary
+archive. The locally decoded RE-196 metadata request uses
+`otap/otap/firmwaredownload` with firmwareDeviceType, region, vehicleVariant and
+currentFotaVersion. This agrees with the independent Bear 650 research, which
+reports metadata containing firmwareVersion, campaignName, firmwareUrl and
+checkSum. An update query must match the actual device branch; arbitrary version
+numbers from another bike are insufficient.
+
+The independent Bear 650 firmware analysis describes a manifest plus bootloader,
+application and calibration images, but does not distribute the images. It is
+not a Guerrilla firmware compatibility guarantee. Its hardware/OS inferences
+cannot be promoted into findings about this Dash without the matching package.
+The phone's locally cached preferences/Firestore records did not yield a verified
+firmware download URL in this session. No access controls were bypassed and no
+update action was selected. The owner cannot read the current version right now.
+
+Research result: firmware Home-background support, Home-page telemetry and a
+firmware-level cause of the reported restart remain unverified. A newer firmware
+number alone does not establish a wallpaper fix. Next read-only acquisition is
+the exact installed version/hardware identity and the official model-selected
+metadata/release notes; then download the matching package to the computer only,
+verify its checksum, and inspect its manifest/layout/render/control paths offline.
+
+Sources:
+- https://www.royalenfield.com/in/en/re-app/
+- https://murkiriel.github.io/reau/pt/index.html
+- https://www.mihaiblaga.dev/reverse-engineering-royal-enfields-connected-bike-stack

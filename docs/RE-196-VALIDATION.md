@@ -295,3 +295,10 @@ and missing-image/invalid-size fallback alongside the existing translucent-card
 suite. RE-196 exact hook-contract checks passed and the APK built. This is not
 physical switching verification; installation/reload awaits the rider stopping
 navigation. Legacy idle projection remains labelled unresolved in the UI.
+
+Physical 0.7.20 test passed: the rider reported the photo appeared inside
+navigation and a joystick press returned to navigation. Logs independently show
+HOSTED_PHOTO_REQUESTED at 18:53:30, READY/FRAME_SUBMITTED immediately afterward,
+and HOSTED_PHOTO_BUTTON_EXIT at 18:53:48. This verifies the bounded official-session
+photo view and its button exit on this bike. It does not establish native Home
+wallpaper or automatic return when the rider visits Home.
